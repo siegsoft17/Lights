@@ -1,6 +1,6 @@
 # Great Lakes lights at night
 
-A web page plus four data files. There is nothing to install and no paid service.
+A web page plus a handful of data files. There is nothing to install and no paid service.
 
 ## Put it online (free)
 
@@ -38,10 +38,32 @@ Photos in a public repository are visible to everyone, so add only those GLLKA m
 
 `data/1931.json` holds lights transcribed from the 1931 Light List. In each row `x` is longitude, `y` latitude, `h` height in feet, `r` the miles seen, `cp` candlepower and `seq` the exact timing ("W6 24 R6 24" is white 6 seconds, dark 24, red 6, dark 24). `ok` is 0 when the position needs checking. Visitors can also open their own table with the *Lists* button.
 
+## Caretaker groups and Terry Pepper's histories
+
+`data/links.json` is kept by hand, keyed by the lighthouse's name in GLLKA's list:
+
+    "Round Island":{"terry":"huron/roundisland/","groups":[["Round Island Lighthouse Preservation Society","http://roundislandlightmichigan.com/"]]}
+
+`groups` lists only organizations that look after that particular lighthouse. `terry` is the page address on terrypepper.com after `/lights/`; the site opens the Internet Archive's saved copy. An address ending in `*` opens the Archive's list of saved pages for that lighthouse. The page links to his work and does not copy it.
+
+## Shoreline and harbors
+
+`data/shore.json` holds the lakes as one outline plus islands. It is made once, not daily. The four harbors listed under Sources follow NOAA's harbor charts, so a ship can be steered into them. Others follow the general shoreline, which is usually within about 250 m of the charted one.
+
+NOAA's charts can be queried at https://encdirect.noaa.gov/arcgis/rest/services/encdirect (harbor service, layer 233 is land).
+
+## Unlit lighthouses and missing flash patterns
+
+`data/lighthouses.json` is kept by hand and comes from GLLKA's own lighthouse list. It has three parts:
+
+- `fill`: lights whose flash pattern the Coast Guard leaves blank, such as McGulpin Point. A pattern here is used only while the official one is blank.
+- `dark`: lighthouses with no light today, drawn as small squares. If one is relit, delete its line.
+- `names`: GLLKA's names, so a search for "Beaver Island Harbor" finds the Coast Guard's "St. James Light".
+
 ## Canadian lights
 
 `data/canada.json` comes from the Canadian Coast Guard's *List of Lights, Inland Waters* PDF. Canada corrects it monthly at most, so refresh it by hand once or twice a year: download the complete volume from https://www.notmar.gc.ca/list-lights, then run `pip install pdfplumber` and `python tools/import_canada.py iwvolumee.pdf`. The credit under *Lists* is a condition of the licence, so please keep it.
 
 ## Sources
 
-Lights: U.S. Coast Guard Light List and Canadian Coast Guard List of Lights. Shoreline: GSHHG (Wessel and Smith), LGPL. Not for navigation.
+Lights: U.S. Coast Guard Light List and Canadian Coast Guard List of Lights. Shoreline: the Great Lakes polygon from the `glatos` project (Great Lakes Acoustic Telemetry Observation System, GPL-2), with NOAA electronic chart (ENC) outlines laid over it at Cheboygan, Mackinaw City, St. Ignace and Mackinac Island. Mackinac Bridge position: NOAA ENC. Not for navigation.

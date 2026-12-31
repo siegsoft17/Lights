@@ -32,6 +32,7 @@ h1{font:400 23px/1.1 'Libre Caslon Text',Georgia,serif;margin:0 auto 0 0}
  <select id="era" aria-label="Year"></select>
  <label class="chk"><input type="checkbox" id="buoys" checked>Buoys</label>
  <label class="chk"><input type="checkbox" id="names" checked>Names</label>
+ <label class="chk" id="darkl"><input type="checkbox" id="dark" checked>Unlit lighthouses</label>
  <button id="more">Lists</button>
 </header>
 <style>
@@ -60,6 +61,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
   <div id="helm">
    <select id="voy" aria-label="Voyage"></select>
    <button id="go">Stop</button>
+   <select id="eye" aria-label="Your eye height above the water"><option value="3">Kayak, 3 ft</option><option value="8">Small boat, 8 ft</option><option value="25">Ferry deck, 25 ft</option><option value="45">Pilothouse, 45 ft</option><option value="70">Freighter bridge, 70 ft</option></select>
    <button id="port" aria-label="Turn left 10 degrees">◄ Port</button><button id="star" aria-label="Turn right 10 degrees">Starboard ►</button>
    <select id="rate" aria-label="Sailing speed"><option value="1">Real speed</option><option value="10" selected>10× faster</option><option value="60">60× faster</option></select>
    <button id="bin" aria-pressed="false">Binoculars</button>
@@ -103,9 +105,9 @@ function parse(src){
  const t=/\bMo\b/.test(s)?'Mo':/\bAl/.test(s)?'Al':/\bIso/.test(s)?'Iso':/\bOc/.test(s)?'Oc':/\bV?Q/.test(s)?(grp>1&&per?'QG':'Q'):/\bL?Fl/.test(s)?'Fl':'F';
  const cs=(s.replace(/\b(Fl|LFl|Oc|Iso|Al|Mo|VQ|Q|F)\b/g,' ').replace(/\([^)]*\)/g,' ').match(/\b[WRGY]{1,3}\b/g)||[]).join('').split('');
  const col=[...new Set(cs)];if(!col.length)col.push('W');
- let p=per||mn*60;if(!p)p={F:0,Q:1,Iso:6,Oc:4,Fl:4,Al:10,Mo:8}[t];
+ let p=per||mn*60;const guess=!p&&!/^[QF]$/.test(t);if(!p)p={F:0,Q:1,Iso:6,Oc:4,Fl:4,Al:10,Mo:8}[t];
  const sec=t=='F'&&col.length>1;if(sec&&col.includes('W'))col.sort((a,b)=>(b=='W')-(a=='W'));
- return{t,plus,sec,long:/\bLFl/.test(s),col:t=='Al'&&col.length<2?['W','R']:col,p,grp,src};
+ return{t,plus,sec,guess,many:/\band\b/i.test(src)&&t=='F'&&col.length>1,long:/\bLFl/.test(s),col:t=='Al'&&col.length<2?['W','R']:col,p,grp,src};
 }
 /* exact timing from an old list: "W6 24 R6 24" = white 6 s, dark 24 s, red 6 s, dark 24 s; lower case = dimmer fixed light */
 function timing(L){if(!L.seq)return;L.q=L.seq.split(' ').map(p=>{const m=p.match(/^([WRGYwrgy]?)(.+)$/);return{c:m[1].toUpperCase(),dim:/[a-z]/.test(m[1]),d:+m[2]}});L.k.p=L.q.reduce((a,b)=>a+b.d,0)}
@@ -123,18 +125,19 @@ function glow(L,s){
  if(k.t=='Al'){const h=k.p/2;return u<h?[k.col[0],pulse(0,d)]:[k.col[1],pulse(h,d)]}
  let g=0;for(let i=0;i<k.grp;i++)g=Math.max(g,pulse(k.plus?[0,.9,2.6][i]:i*Math.min(d+.9,k.p*.75/k.grp),k.plus?.4:d));return[k.col[0],g];
 }
-function plain(k,L){if(L?.q&&L.q.length>1){const d=e=>e.d+(e.d==1?' second':' seconds');if(L.q.some(e=>e.dim)){const a=L.q.find(e=>e.dim),b=L.q.find(e=>!e.dim);return`Steady ${CN[a.c]} light with a ${a.c==b.c?'brighter':CN[b.c]} ${b.d}-second flash every ${k.p} seconds`};return L.q.map(e=>e.c?`${CN[e.c]} for ${d(e)}`:`dark for ${d(e)}`).join(', ').replace(/^./,m=>m.toUpperCase())}const c=k.col.map(x=>CN[x]),P=k.p+' seconds';
+function plain(k,L){if(L?.dark)return'Unlit. The current U.S. and Canadian light lists show no light here';if(L&&!L.c)return'The list does not give the flash pattern, so this map shows a steady light';if(k.many)return`Steady ${k.col.map(x=>CN[x]).join(' and ')} lights together. This map shows one color`;if(k.guess&&!L?.q)return`${{Oc:'Steady '+CN[k.col[0]]+', going dark briefly',Fl:'Flashing '+CN[k.col[0]]}[k.t]||'Changing '+CN[k.col[0]]}. The list gives no timing, so the map uses ${k.p} seconds`;if(L?.q&&L.q.length>1){const d=e=>e.d+(e.d==1?' second':' seconds');if(L.q.some(e=>e.dim)){const a=L.q.find(e=>e.dim),b=L.q.find(e=>!e.dim);return`Steady ${CN[a.c]} light with a ${a.c==b.c?'brighter':CN[b.c]} ${b.d}-second flash every ${k.p} seconds`};return L.q.map(e=>e.c?`${CN[e.c]} for ${d(e)}`:`dark for ${d(e)}`).join(', ').replace(/^./,m=>m.toUpperCase())}const c=k.col.map(x=>CN[x]),P=k.p+' seconds';
  return{F:k.sec?`Steady light that shows ${c.join(', ')} in different directions. This map shows it ${c[0]}`:`Steady ${c[0]} light`,QG:`${k.grp} quick ${c[0]} flashes${k.long?' and one long flash':''} every ${P}`,Fl:k.plus?`Two ${c[0]} flashes, then one more, every ${P}`:k.long&&k.grp<2?`One long ${c[0]} flash every ${P}`:k.grp>1?`${k.grp} ${c[0]} flashes every ${P}`:`One ${c[0]} flash every ${P}`,Oc:`Steady ${c[0]}, going dark briefly every ${P}`,Iso:`${c[0]} light, on and off for equal times, every ${P}`,Q:`Quick ${c[0]} flashes, about one a second`,Al:`${c[0]} and ${c[1]} flashes in turn, repeating every ${P}`,Mo:`${c[0]} light flashing Morse code`}[k.t].replace(/^./,m=>m.toUpperCase())}
 
 /* ---------- state ---------- */
-let eras=[],E=null,shore={lakes:[],islands:[]},segs=[],photos={},still=matchMedia('(prefers-reduced-motion:reduce)').matches,view='map',sel=null,last=0,hot=[];
+let eras=[],E=null,shore={lakes:[],islands:[],L:[[],[],[]],I:[[],[],[]]},segs=[],photos={},links={},still=matchMedia('(prefers-reduced-motion:reduce)').matches,view='map',sel=null,last=0,hot=[];
 const cam={x:-84.3,y:45,z:0};      // degrees longitude, mercator y, pixels per degree
 const my=la=>Math.log(Math.tan(Math.PI/4+la*R/2))/R,ila=m=>(2*Math.atan(Math.exp(m*R))-Math.PI/2)/R;
 const ship={x:-84.62,y:45.79,h:270,look:0,on:true,rate:10,leg:0,path:null,eye:25};
 $('still').checked=still;
-const prep=e=>{e.lights.forEach((L,i)=>{L.k=parse(L.c);timing(L);L.ph=(i*7.31)%Math.max(1,L.k.p||1);L.id=i});return e};
-const lights=()=>E?E.lights.filter(L=>$('buoys').checked||!L.b):[];
-const MACBRIDGE={s:[-84.7323,45.7885],n:[-84.7225,45.8455],t:[[-84.7289,45.8101],[-84.7271,45.8205]]};
+const prep=e=>{e.lights.forEach((L,i)=>{L.k=parse(L.c||(L.b?(/red/i.test(L.structure)?'F R':/green/i.test(L.structure)?'F G':''):''));timing(L);L.ph=(i*7.31)%Math.max(1,L.k.p||1);L.id=i});return e};
+const lights=()=>E?E.lights.filter(L=>L.dark?$('dark').checked:$('buoys').checked||!L.b):[];
+/* tower and shore positions from NOAA's electronic chart; the north end runs on along the St. Ignace causeway */
+const MACBRIDGE={s:[-84.73205,45.7887],n:[-84.72335,45.8458],t:[[-84.7289,45.8101],[-84.7271,45.8205]]};
 const hasBridge=()=>E&&E.meta.bridge!==false;
 
 function fit(c){const r=c.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2),w=Math.round(r.width*d),h=Math.round(r.height*d);if(c.width!=w||c.height!=h){c.width=w;c.height=h}const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);return[g,r.width,r.height]}
@@ -142,12 +145,17 @@ const sprites={};
 function halo(c){return sprites[c]??=(()=>{const s=document.createElement('canvas');s.width=s.height=128;const g=s.getContext('2d'),q=g.createRadialGradient(64,64,0,64,64,64),k=RGB[c];q.addColorStop(0,`rgba(${k},1)`);q.addColorStop(.09,`rgba(${k},.95)`);q.addColorStop(.17,`rgba(${k},.38)`);q.addColorStop(.45,`rgba(${k},.1)`);q.addColorStop(1,`rgba(${k},0)`);g.fillStyle=q;g.fillRect(0,0,128,128);return s})()}
 function star(g,c,x,y,r,a){if(a<=.01)return;g.globalAlpha=Math.min(1,a);g.globalCompositeOperation='lighter';g.drawImage(halo(c),x-r,y-r,2*r,2*r);g.globalCompositeOperation='source-over';g.globalAlpha=1}
 
+/* shoreline at several levels of detail, so the whole-lakes view stays quick */
+const LOD=[0,.0012,.005];
+function thin(p,e){if(!e)return p;const o=[p[0]];for(const q of p){const l=o[o.length-1];if(Math.abs(q[0]-l[0])+Math.abs(q[1]-l[1])>e)o.push(q)}return o.length>3?o:null}
+function levels(ps){return LOD.map(e=>ps.map(p=>thin(p,e)).filter(Boolean).map(p=>{let a=999,b=-999,c=999,d=-999;for(const q of p){a=Math.min(a,q[0]);b=Math.max(b,q[0]);c=Math.min(c,q[1]);d=Math.max(d,q[1])}p.box=[a,b,c,d];return p}))}
+
 /* ---------- chart ---------- */
 function drawMap(g,W,H,cx,cy,z,mini){
  g.fillStyle='#211f22';g.fillRect(0,0,W,H);
  const X=x=>(x-cx)*z+W/2,Y=y=>H/2-(my(y)-cy)*z;
- const poly=(ps,f)=>{g.beginPath();for(const p of ps){p.forEach((q,i)=>i?g.lineTo(X(q[0]),Y(q[1])):g.moveTo(X(q[0]),Y(q[1])));g.closePath()}g.fillStyle=f;g.fill();g.strokeStyle='#4b464d';g.lineWidth=mini?.7:1;g.stroke()};
- poly(shore.lakes,'#0e131a');poly(shore.islands,'#211f22');
+ const lv=z>700?0:z>150?1:2,vx=W/2/z,vy=H/2/z,poly=(ps,f)=>{g.beginPath();for(const p of ps[lv]){const b=p.box;if(b[1]<cx-vx||b[0]>cx+vx||my(b[3])<cy-vy||my(b[2])>cy+vy)continue;p.forEach((q,i)=>i?g.lineTo(X(q[0]),Y(q[1])):g.moveTo(X(q[0]),Y(q[1])));g.closePath()}g.fillStyle=f;g.fill();g.strokeStyle='#4b464d';g.lineWidth=mini?.7:1;g.stroke()};
+ poly(shore.L,'#0e131a');poly(shore.I,'#211f22');
  return[X,Y];
 }
 const WATER=[['Lake Superior',-87.6,47.75],['Lake Michigan',-87,43.45],['Lake Huron',-82.35,44.55],['Georgian Bay',-80.75,45.3],['Lake Erie',-81.1,42.25],['Lake Ontario',-77.75,43.62]],
@@ -163,6 +171,8 @@ function chart(t){
  hot=[];const lab=[],big=cam.z>420;
  for(const L of lights()){const x=X(L.x),y=Y(L.y);if(x<-40||y<-40||x>W+40||y>H+40)continue;
   if(L.b&&cam.z<260)continue;
+  if(L.dark&&cam.z<60&&L!==sel)continue;
+  if(L.dark){const s=big?4:cam.z>90?3:2;g.strokeStyle=L===sel?'#fff':'#a39c94';g.lineWidth=1.3;g.strokeRect(x-s,y-s,2*s,2*s);hot.push([x,y,L]);if(L===sel){g.strokeStyle='#e667ab';g.lineWidth=2;g.beginPath();g.arc(x,y,14,0,7);g.stroke()}if($('names').checked&&(L===sel||cam.z>500))lab.push([L===sel?99:.5,x,y,L]);continue}
   const[c,a]=glow(L,t),r=(L.b?9:9+(L.nom?L.nom*.8:L.r||6)*.75)*(cam.z<90?.72:big?1.25:1)*(cam.z<300&&/ Range /.test(L.name)?.5:1);
   g.fillStyle=`rgba(${RGB[c]},.55)`;g.beginPath();g.arc(x,y,L.b?1.1:1.5,0,7);g.fill();
   if(L.ok===0){g.strokeStyle='#e667ab';g.setLineDash([3,3]);g.lineWidth=1;g.beginPath();g.arc(x,y,10,0,7);g.stroke();g.setLineDash([])}
@@ -176,7 +186,7 @@ function chart(t){
 }
 const short=n=>n.replace(/ Light(house)?$/,'').replace(/ Lighted (\w+ )?Buoy/,' Buoy').replace(/ \(C\)$/,'');
 function home(W,H){cam.x=-84.2;cam.y=(my(41.3)+my(48.9))/2;cam.z=Math.min(W/16.9,H/(my(49)-my(41.2)))}
-function zoom(f,px,py){const r=$('map').getBoundingClientRect(),dx=px-r.width/2,dy=py-r.height/2,z=Math.max(22,Math.min(30000,cam.z*f));cam.x+=dx/cam.z-dx/z;cam.y-=dy/cam.z-dy/z;cam.z=z}
+function zoom(f,px,py){const r=$('map').getBoundingClientRect(),dx=px-r.width/2,dy=py-r.height/2,z=Math.max(22,Math.min(90000,cam.z*f));cam.x+=dx/cam.z-dx/z;cam.y-=dy/cam.z-dy/z;cam.z=z}
 function flyTo(x,y,z){cam.x=x;cam.y=my(y);cam.z=z}
 
 /* ---------- on deck ---------- */
@@ -184,10 +194,11 @@ const VOY=[
  ['Straits of Mackinac, westbound',[[-84.25,45.725],[-84.36,45.712],[-84.45,45.712],[-84.53,45.735],[-84.60,45.79],[-84.665,45.805],[-84.728,45.8153],[-84.90,45.822],[-85.09,45.832],[-85.147,45.785],[-85.146,45.74],[-85.25,45.66]]],
  ['Round Island Passage, from Lake Huron',[[-84.30,45.86],[-84.50,45.865],[-84.59,45.845],[-84.612,45.8405],[-84.66,45.83],[-84.728,45.8153],[-84.86,45.83]]],
  ['Lake Superior, arriving at Duluth',[[-91.6,46.93],[-91.85,46.84],[-92.07,46.781]]],
+ ['Cheboygan River, up the range to the GLLKA dock',[[-84.405,45.7205],[-84.4290,45.6950],[-84.45704,45.66449],[-84.47060,45.64977],[-84.47155,45.64865],[-84.47228,45.64712]],'Docked below the lower range light. It shines out along the channel, so it looks dark from here.'],
  ['Whitefish Bay, downbound to the Soo',[[-85.0,46.92],[-84.86,46.77],[-84.75,46.57],[-84.62,46.485]]],
  ['Lake Michigan, arriving at Chicago',[[-87.2,42.1],[-87.45,41.97],[-87.58,41.89]]],
  ['Lake Michigan, Manitou Passage',[[-86.35,44.7],[-86.2,44.92],[-85.98,45.0],[-85.75,45.15],[-85.6,45.35]]],
- ['Georgian Bay, past Tobermory',[[-82.0,45.30],[-81.80,45.40],[-81.55,45.37],[-81.2,45.33],[-80.9,45.1]]],
+ ['Georgian Bay, past Tobermory',[[-82.0,45.30],[-81.82,45.425],[-81.55,45.39],[-81.2,45.33],[-80.9,45.1]]],
  ['Lake Ontario, arriving at Toronto',[[-79.1,43.50],[-79.28,43.57],[-79.37,43.605]]],
  ['Green Bay, through Death’s Door',[[-86.75,45.24],[-86.90,45.265],[-86.965,45.288],[-87.01,45.32],[-87.12,45.34]]],
  ['Milwaukee, arriving from the lake',[[-87.70,43.05],[-87.80,43.028],[-87.875,43.026]]],
@@ -196,28 +207,46 @@ const VOY=[
  ['Free sailing from where the ship is',null]];
 $('voy').innerHTML=VOY.map((v,i)=>`<option value="${i}">${v[0]}</option>`).join('');
 function vec(x,y){const e=(x-ship.x)*Math.cos(ship.y*R)*NM,n=(y-ship.y)*NM;return[Math.hypot(e,n),(Math.atan2(e,n)/R+360)%360]}
-function start(i){const p=VOY[i][1];$('voy').value=i;ship.path=p;ship.leg=1;if(p){[ship.x,ship.y]=p[0];ship.h=vec(...p[1])[1];ship.look=0}ship.on=true;$('go').textContent='Stop';near.t=-9}
+function start(i){delete $('read').dataset.w;const p=VOY[i][1];$('voy').value=i;ship.path=p;ship.leg=1;if(p){[ship.x,ship.y]=p[0];ship.h=vec(...p[1])[1];ship.look=0}ship.on=true;$('go').textContent='Stop';near.t=-9}
 const inside=(x,y,p)=>{let k=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if(a[1]>y!=b[1]>y&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])k=!k}return k};
 const afloat=(x,y)=>shore.lakes.some(p=>inside(x,y,p))&&!shore.islands.some(p=>inside(x,y,p));
 const near={t:-9,segs:[],hid:new Set()};
+// height of trees, buildings and piers along the shore, in feet. 70 unless a harbor below says otherwise
+const LOW=[[-84.4668,45.6545,-84.4635,45.6585,7],[-84.4700,45.6528,-84.4660,45.6556,10],[-84.4950,45.6558,-84.4640,45.6640,30],[-84.4830,45.6415,-84.4655,45.6558,42],[-84.7343,45.7705,-84.7160,45.7870,40],[-84.7333,45.8440,-84.6995,45.8768,42],[-84.6221,45.8440,-84.6058,45.8516,42]];
+const hash=(i,j)=>{const v=Math.sin(i*127.1+j*311.7)*43758.5453;return v-Math.floor(v)};
+const rough=(x,y,c)=>{x/=c;y/=c;const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j,m=(a,b,t)=>a+(b-a)*t*t*(3-2*t);return m(m(hash(i,j),hash(i+1,j),u),m(hash(i,j+1),hash(i+1,j+1),u),v)};
+// uneven tops, so the shore reads as trees and rooftops rather than a wall. Piers stay flat
+const tree=(x,y)=>{let h=70;for(const b of LOW)if(x>b[0]&&x<b[2]&&y>b[1]&&y<b[3]){h=b[4];break}return h<=10?h:h*(.45+.5*rough(x,y,.0011)+.45*rough(x,y,.00024))};
+const MIDSPAN={x:-84.728,y:45.8156,h:200};
 function scan(t){ // twice a second: nearby shoreline, and lights hidden behind land
  if(t-near.t<.5&&t>=near.t)return;near.t=t;const kx=Math.cos(ship.y*R);
  const F=s=>[(s[0]-ship.x)*kx*NM,(s[1]-ship.y)*NM,(s[2]-ship.x)*kx*NM,(s[3]-ship.y)*NM];
  const loc=segs.filter(s=>Math.abs(s[1]-ship.y)<.5&&Math.abs(s[0]-ship.x)<.75).map(F);
- near.segs=loc.map(s=>[Math.hypot((s[0]+s[2])/2,(s[1]+s[3])/2),s]).filter(s=>s[0]<15).sort((a,b)=>b[0]-a[0]);
+ // cut nearby stretches of shore into short pieces, so land close to the ship is drawn all the way across
+ const cut=loc.flatMap(s=>{const l=Math.hypot(s[2]-s[0],s[3]-s[1]),u=l?Math.max(0,Math.min(1,-(s[0]*(s[2]-s[0])+s[1]*(s[3]-s[1]))/l/l)):0,d=Math.hypot(s[0]+u*(s[2]-s[0]),s[1]+u*(s[3]-s[1])),n=d>15?1:Math.min(d<1?160:90,Math.ceil(l/Math.max(.004,d*(d<1?.035:.06))));let x0=ship.x+s[0]/kx/NM,y0=ship.y+s[1]/NM;const X1=(s[2]-s[0])/n/kx/NM,Y1=(s[3]-s[1])/n/NM;return Array.from({length:n},(_,i)=>[s[0]+(s[2]-s[0])*i/n,s[1]+(s[3]-s[1])*i/n,s[0]+(s[2]-s[0])*(i+1)/n,s[1]+(s[3]-s[1])*(i+1)/n,tree(x0+X1*i,y0+Y1*i),tree(x0+X1*(i+1),y0+Y1*(i+1))])});
+ near.segs=cut.map(s=>[Math.hypot((s[0]+s[2])/2,(s[1]+s[3])/2),s]).filter(s=>s[0]<15).sort((a,b)=>b[0]-a[0]);
  near.hid.clear();
- for(const L of E.lights){const px=(L.x-ship.x)*kx*NM,py=(L.y-ship.y)*NM,d=Math.hypot(px,py);if(d>26)continue;let far=0;
+ for(const L of[MIDSPAN,...E.lights]){if(L.dark)continue;const px=(L.x-ship.x)*kx*NM,py=(L.y-ship.y)*NM,d=Math.hypot(px,py);if(d>26)continue;let far=0;
   for(const s of loc){const rx=s[2]-s[0],ry=s[3]-s[1],q=px*ry-py*rx;if(!q)continue;const u=(s[0]*ry-s[1]*rx)/q,v=(s[0]*py-s[1]*px)/q;if(u>0&&u<1&&v>=0&&v<=1)far=Math.max(far,(1-u)*d)}
   if(far>(L.h>70?1.5:.45))near.hid.add(L)}
 }
-function sail(dt){if(!ship.on)return;const step=12/3600*dt*ship.rate;
- if(ship.path){const w=ship.path[ship.leg];if(!w){ship.on=false;$('go').textContent='Sail';return}
-  const[d,b]=vec(...w);if(d<=Math.max(step,.06)){ship.leg++;return}
+function sail(dt){if(!ship.on)return;let kn=12;const dock=ship.path&&VOY[+$('voy').value]?.[2];if(dock){let q=0,a=[ship.x,ship.y];for(let i=ship.leg;i<ship.path.length;i++){q+=Math.hypot((ship.path[i][0]-a[0])*Math.cos(a[1]*R),ship.path[i][1]-a[1])*NM;a=ship.path[i]}kn=Math.max(1.2,Math.min(12,1+q*7))}const step=kn/3600*dt*ship.rate;
+ if(ship.path){const w=ship.path[ship.leg];if(!w){ship.on=false;$('go').textContent='Sail';if(dock){$('read').dataset.w=dock;const f=E.ranges.find(q=>/^Cheboygan River/.test(q.f.name));if(f)ship.look=vec(f.f.x,f.f.y)[1]-ship.h}return}
+  const[d,b]=vec(...w);if(d<=Math.max(step,dock&&ship.leg>1?(ship.leg==ship.path.length-1?.004:.02):.06)){ship.leg++;return}
   let q=((b-ship.h+540)%360)-180;const turn=Math.sign(q)*Math.min(Math.abs(q),Math.max(4,ship.rate*1.6)*dt);ship.h=(ship.h+turn+360)%360}
  const nx=ship.x+Math.sin(ship.h*R)*step/NM/Math.cos(ship.y*R),ny=ship.y+Math.cos(ship.h*R)*step/NM;
  if(!ship.path&&!afloat(nx,ny)){ship.on=false;$('go').textContent='Sail';$('read').dataset.w='Land ahead. Turn, then press Sail.';return}
  delete $('read').dataset.w;ship.x=nx;ship.y=ny}
 let fov=70,dhot=[];
+/* plain-words help when a pair of range lights is ahead: keep the lower one under the upper one */
+function guide(){let best=null;for(const r of E.ranges||[]){const[df,bf]=vec(r.f.x,r.f.y),[dq,bq]=vec(r.q.x,r.q.y);if(df>5||dq<df||df<.13||!dhot.some(h=>h[2]===r.f)||!dhot.some(h=>h[2]===r.q))continue;const ah=Math.abs((bf-ship.h+540)%360-180);if(ah>25)continue;const off=(bf-bq+540)%360-180;if(!best||df<best[0])best=[df,off,r]}
+ if(!best)return'';const[,o,r]=best,n=short(r.f.name).replace(/ ?\(?(range )?front.*$/i,'');return Math.abs(o)<.12?`. On the ${n} range: lights in line`:`. ${n} range: lower light is to the ${o<0?'left':'right'}, steer ${o<0?'left':'right'}`}
+/* the front range lighthouse on the Cheboygan River, drawn as a simple outline when close */
+function rangehouse(g,X,top,hz,pd){const L=E.ranges?.find(r=>/^Cheboygan River/.test(r.f.name));if(!L)return;const[d,b]=vec(L.f.x,L.f.y);if(d>.9)return;const x=X(b),w=f=>f/6076/Math.max(d,.008)/R*pd,y=h=>hz-top(h,d),v=Math.max(.25,1-d);
+ const[e,c]=vec(L.q.x,L.q.y),u=X(c),W2=f=>f/6076/Math.max(e,.008)/R*pd,Y=h=>hz-top(h,e);g.strokeStyle=`rgba(110,110,116,${v*.8})`;g.lineWidth=1;g.beginPath();g.moveTo(u-W2(9),Y(5));g.lineTo(u-W2(3),Y(80));g.lineTo(u+W2(3),Y(80));g.lineTo(u+W2(9),Y(5));for(let h=5;h<75;h+=14){const a=9-6*(h-5)/75,z=9-6*(h+9)/75;g.moveTo(u-W2(a),Y(h));g.lineTo(u+W2(z),Y(h+14));g.moveTo(u+W2(a),Y(h));g.lineTo(u-W2(z),Y(h+14))}g.stroke();
+ g.fillStyle=`rgba(98,97,100,${v})`;g.fillRect(x-w(15),y(26),w(30),y(4)-y(26));g.beginPath();g.moveTo(x-w(17),y(26));g.lineTo(x,y(36));g.lineTo(x+w(17),y(26));g.fill();
+ g.fillStyle=`rgba(124,123,126,${v})`;g.fillRect(x-w(5),y(44),w(10),y(4)-y(44));g.fillStyle=`rgba(40,38,44,${v})`;g.fillRect(x-w(6),y(52),w(12),y(44)-y(52));
+ g.fillStyle=`rgba(255,214,140,${.55*v})`;for(const k of[-11,8])g.fillRect(x+w(k),y(17),w(3),y(12)-y(17))}
 function deck(t){
  const[g,W,H]=fit($('deck'));if(!W||!E)return;scan(t);
  const hz=Math.round((H-$('helm').offsetHeight)*.6),f=W<600?fov*.72:fov,pd=W/f,yaw=(ship.h+ship.look+720)%360;
@@ -225,20 +254,22 @@ function deck(t){
  let q=g.createLinearGradient(0,0,0,hz);q.addColorStop(0,'#05070b');q.addColorStop(.7,'#0b1119');q.addColorStop(1,'#1a2029');g.fillStyle=q;g.fillRect(0,0,W,hz);
  for(let i=0;i<420;i++){const b=(i*137.508)%360,al=3+((i*61.7)%57),x=X(b),y=hz-al*pd;if(x<0||x>W||y<0)continue;g.fillStyle=`rgba(230,232,240,${.2+((i*29)%60)/100})`;const s=i%23==0?2.4:1.5;g.fillRect(x,y,s,s)}
  q=g.createLinearGradient(0,hz,0,H);q.addColorStop(0,'#141a22');q.addColorStop(.25,'#0a0e14');q.addColorStop(1,'#040609');g.fillStyle=q;g.fillRect(0,hz,W,H-hz);
- // land: 70 ft of trees along each stretch of shore, at true scale
- const top=(h,d)=>{const dh=1.17*Math.sqrt(ship.eye),over=d>dh?((d-dh)/1.17)**2:0;return Math.max(0,(h-over)/(Math.max(d,.05)*6076)/R*pd)};
+ // height above (or, up close, below) the sea horizon in pixels, for something h feet above the water d miles off,
+ // with the ship's eye height, the earth's curve and normal refraction. Land is drawn as 70 ft of trees at the same scale
+ const top=(h,d)=>(h-((d-1.17*Math.sqrt(ship.eye))/1.17)**2)/(Math.max(d,.008)*6076)/R*pd,foot=d=>Math.max(0,-top(0,Math.min(d,1.17*Math.sqrt(ship.eye))));
  for(const[d,s]of near.segs){const a=X((Math.atan2(s[0],s[1])/R+360)%360),b=X((Math.atan2(s[2],s[3])/R+360)%360);if((a<-60&&b<-60)||(a>W+60&&b>W+60)||Math.abs(a-b)>W)continue;
-  const ha=top(70,Math.hypot(s[0],s[1])),hb=top(70,Math.hypot(s[2],s[3]));if(ha+hb<.3)continue;const v=Math.min(1,d/12);g.fillStyle=`rgb(${7+v*14|0},${8+v*17|0},${11+v*22|0})`;g.beginPath();g.moveTo(a,hz+1);g.lineTo(a,hz-ha-.6);g.lineTo(b+.7,hz-hb-.6);g.lineTo(b+.7,hz+1);g.fill()}
- if(hasBridge())bridge(g,X,top,hz,pd,t);
+  const da=Math.hypot(s[0],s[1]),db=Math.hypot(s[2],s[3]),ha=top(s[4],da),hb=top(s[5],db);if(ha+hb+foot(da)+foot(db)<.3)continue;const v=Math.min(1,d/12);g.fillStyle=`rgb(${7+v*14|0},${8+v*17|0},${11+v*22|0})`;const e=a<b?1:-1;g.beginPath();g.moveTo(a-e,hz+1+foot(da));g.lineTo(a-e,hz-ha-.6);g.lineTo(b+e,hz-hb-.6);g.lineTo(b+e,hz+1+foot(db));g.fill()}
+ if(hasBridge()&&!near.hid.has(MIDSPAN))bridge(g,X,top,hz,pd,t,foot);
+ rangehouse(g,X,top,hz,pd);
  dhot=[];const lab=[];
- for(const L of lights()){const[d,b]=vec(L.x,L.y);if(d>30||near.hid.has(L)||d<.02)continue;const x=X(b);if(x<-80||x>W+80)continue;
+ for(const L of lights()){const[d,b]=vec(L.x,L.y);if(d>30||near.hid.has(L)||d<.004||L.arc&&Math.abs((b-L.arc[0]+540)%360-180)>L.arc[1])continue;const x=X(b);if(x<-80||x>W+80)continue;
   const h=L.h||(L.b?12:35),geo=1.17*(Math.sqrt(h)+Math.sqrt(ship.eye)),nom=L.nom||(L.r||(L.b?3:5))*.869; // Great Lakes ranges are statute miles
   const lum=(nom/d)**2*Math.pow(.05,(d-nom)/10);if(lum<.35)continue;
   const[c,a]=glow(L,t);
   if(d>geo){if(d<geo*1.45&&nom>9)star(g,c,x,hz,40,a*.22);continue}
   const y=hz-top(h,d),r=Math.min(62,8+7*Math.log2(1+lum));
   star(g,c,x,y,r,a*Math.min(1,.35+lum*.5));
-  if(a>.02){const len=Math.min(H-hz,30+r*3),k=RGB[c],w=g.createLinearGradient(0,hz,0,hz+len);w.addColorStop(0,`rgba(${k},${.4*a*Math.min(1,lum/3)})`);w.addColorStop(1,`rgba(${k},0)`);g.fillStyle=w;for(let i=0;i<9;i++){const wy=hz+3+len*(i/9)**1.4,ww=(2+i*.9)*(1+.4*Math.sin(t*1.7+i*2.1+L.id));g.fillRect(x-ww,wy,ww*2,1.2+i*.22)}}
+  if(a>.02){const wl=hz+foot(d),len=Math.min(H-hz,30+r*3),k=RGB[c],w=g.createLinearGradient(0,wl,0,wl+len);w.addColorStop(0,`rgba(${k},${.4*a*Math.min(1,lum/3)})`);w.addColorStop(1,`rgba(${k},0)`);g.fillStyle=w;for(let i=0;i<9;i++){const wy=wl+3+len*(i/9)**1.4,ww=(2+i*.9)*(1+.4*Math.sin(t*1.7+i*2.1+L.id));g.fillRect(x-ww,wy,ww*2,1.2+i*.22)}}
   dhot.push([x,y,L]);lab.push([d,x,y,L]);
   if(L===sel){g.strokeStyle='#e667ab';g.lineWidth=2;g.beginPath();g.arc(x,y,16,0,7);g.stroke()}}
  if($('names').checked){lab.sort((a,b)=>(a[3]===sel?-99:a[3].b?50:0)+a[0]-((b[3]===sel?-99:b[3].b?50:0)+b[0]));const row=[];g.font="13px 'Libre Franklin',sans-serif";g.textAlign='center';let n=0;
@@ -246,37 +277,42 @@ function deck(t){
  bow(g,W,H,pd,t);
  // compass
  g.textAlign='center';g.font="500 13px 'Libre Franklin',sans-serif";const side=W>700?250:140;for(let b=0;b<360;b+=5){const x=X(b);if(x<8||x>W-side)continue;g.fillStyle='#8f97a1';g.fillRect(x,0,1,b%15?5:10);if(b%(pd<7?45:15)==0)g.fillText({0:'N',45:'NE',90:'E',135:'SE',180:'S',225:'SW',270:'W',315:'NW'}[b]||b+'°',x,25)}
- $('read').textContent=$('read').dataset.w||`Heading ${Math.round(ship.h)%360}°, looking ${Math.round(yaw)%360}°. ${dhot.length} lights in view`;
+ $('read').textContent=$('read').dataset.w||`Heading ${Math.round(ship.h)%360}°, looking ${Math.round(yaw)%360}°. ${dhot.length} light${dhot.length==1?'':'s'} in view${guide()}`;
  const[m,w,h]=fit($('mini'));const z=w/.75,[mx,mY]=drawMap(m,w,h,ship.x,my(ship.y),z,true);
  for(const L of lights()){const x=mx(L.x),y=mY(L.y);if(x<0||y<0||x>w||y>h)continue;const[c,a]=glow(L,t);star(m,c,x,y,L.b?5:9,.25+a*.75)}
  if(hasBridge()){m.strokeStyle='#a39c94';m.beginPath();m.moveTo(mx(MACBRIDGE.s[0]),mY(MACBRIDGE.s[1]));m.lineTo(mx(MACBRIDGE.n[0]),mY(MACBRIDGE.n[1]));m.stroke()}
  m.fillStyle='#e667ab2e';m.beginPath();m.moveTo(w/2,h/2);m.arc(w/2,h/2,60,(yaw-f/2-90)*R,(yaw+f/2-90)*R);m.fill();
  m.save();m.translate(w/2,h/2);m.rotate(ship.h*R);m.fillStyle='#e667ab';m.beginPath();m.moveTo(0,-7);m.lineTo(4,5);m.lineTo(-4,5);m.fill();m.restore();
 }
-function bridge(g,X,top,hz,pd,t){const B=MACBRIDGE,mid=vec(-84.728,45.8153);if(mid[0]>18)return;
- const P=(x,y,h)=>{const[d,b]=vec(x,y);return[X(b),hz-top(h,d),d]},n=64,pt=u=>[B.s[0]+(B.n[0]-B.s[0])*u,B.s[1]+(B.n[1]-B.s[1])*u],u1=.379,u2=.561,um=(u1+u2)/2,W=g.canvas.width;
- const deckH=u=>70+130*Math.max(0,1-Math.abs(u-um)/.5),cable=u=>u>=u1&&u<=u2?552-340*(1-((u-um)/(u2-u1)*2)**2):u>u1-.09&&u<u1?552-(u1-u)/.09*370:u>u2&&u<u2+.09?552-(u-u2)/.09*370:0;
+function bridge(g,X,top,hz,pd,t,foot){const B=MACBRIDGE,mid=vec(-84.728,45.8156);if(mid[0]>18)return;
+ const P=(x,y,h)=>{const[d,b]=vec(x,y);return[X(b),hz-top(h,d),d]},n=64,pt=u=>[B.s[0]+(B.n[0]-B.s[0])*u,B.s[1]+(B.n[1]-B.s[1])*u],u1=.3823,u2=.5602,um=(u1+u2)/2,W=g.canvas.width;
+ const deckH=u=>u>.843?14:70+130*Math.max(0,1-Math.abs(u-um)/.5),cable=u=>u>=u1&&u<=u2?552-340*(1-((u-um)/(u2-u1)*2)**2):u>u1-.09&&u<u1?552-(u1-u)/.09*370:u>u2&&u<u2+.09?552-(u-u2)/.09*370:0;
  const line=(H,c,lw)=>{g.strokeStyle=c;g.lineWidth=lw;g.beginPath();let pen=false,px=0;for(let i=0;i<=n;i++){const u=i/n,h=H(u);if(!h){pen=false;continue}const[x,y]=P(...pt(u),h);if(pen&&Math.abs(x-px)<W/2)g.lineTo(x,y);else g.moveTo(x,y);pen=true;px=x}g.stroke()};
  const k=Math.max(1,Math.min(5,3/mid[0]));line(deckH,'#3a3f49',k);line(cable,'#333843',Math.max(.7,k*.5));
- for(const u of[u1,u2]){const[x,y,d]=P(...pt(u),552);g.fillStyle='#2b3039';const w=Math.max(1.5,90/6076/d/R*pd);g.fillRect(x-w/2,y,w,hz-y);star(g,'R',x,y,Math.min(22,6+14/d),1)}
+ for(const u of[u1,u2]){const[x,y,d]=P(...pt(u),552);g.fillStyle='#2b3039';const w=Math.max(1.5,90/6076/d/R*pd);g.fillRect(x-w/2,y,w,Math.max(0,hz+foot(d)-y));star(g,'R',x,y,Math.min(22,6+14/d),1)}
  for(let i=0;i<=40;i++){const u=i/40,h=deckH(u)+25,[x,y,d]=P(...pt(u),h);star(g,'Y',x,y,Math.min(12,2.5+5/d),.55);const c=cable(u);if(c){const[a,b]=P(...pt(u),c);star(g,'W',a,b,Math.min(10,2.5+4/d),.6)}}
- const[x,y,d]=P(-84.728,45.8153,195);star(g,'G',x,y,Math.min(20,5+9/d),1)}
+ const[x,y,d]=P(-84.728,45.8156,195);star(g,'G',x,y,Math.min(20,5+9/d),1)}
 function bow(g,W,H,pd,t){const o=((ship.look+540)%360)-180;if(Math.abs(o)>75)return;const c=W/2-o*pd*.9,b=H-$('helm').offsetHeight,h=Math.min(150,b*.2),w=Math.min(W*.42,430),y=b-h+Math.sin(t*.7)*2;
  g.fillStyle='#020305';g.beginPath();g.moveTo(c-w,b+4);g.quadraticCurveTo(c-w*.5,y+h*.25,c,y);g.quadraticCurveTo(c+w*.5,y+h*.25,c+w,b+4);g.fill();g.strokeStyle='#2a3039';g.lineWidth=1.2;g.beginPath();g.moveTo(c-w,b-4);g.quadraticCurveTo(c-w*.5,y+h*.25-9,c,y-10);g.quadraticCurveTo(c+w*.5,y+h*.25-9,c+w,b-4);g.stroke();
  g.fillStyle='#07090c';g.fillRect(c-1.5,y-46,3,50)}
 
 /* ---------- info card ---------- */
+/* who looks after this lighthouse, and Terry Pepper's page about it as saved by the Internet Archive */
+function more(L){const k=links[L.gl];if(!k)return'';const a=(u,t)=>/^https?:/.test(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`:esc(t);let o='';
+ if(k.groups)o+=`<p>Cared for by ${k.groups.map(g=>a(g[1],g[0])).join(' and ')}</p>`;
+ if(k.terry)o+=`<p>${a(k.terry.endsWith('*')?'https://web.archive.org/web/*/terrypepper.com/lights/'+k.terry:'https://web.archive.org/web/2018/http://www.terrypepper.com/lights/'+k.terry,'Terry Pepper’s history of this light')} <span class="small">from his site Seeing the Light, saved by the Internet Archive</span></p>`;
+ return o}
 function pick(L){sel=L;const c=$('card');$('lists').hidden=true;c.hidden=!L;if(!L)return;
  const ph=photos[L.n]||photos[L.name],d=(v,p,n)=>{const a=Math.abs(v),m=(a%1*60).toFixed(1);return`${a|0}° ${m}′ ${v>0?p:n}`},ok=/^(https?:|images\/|\.\/)/;
- c.innerHTML=`<button class="x" id="cx" aria-label="Close">×</button><h2>${esc(L.name)}</h2>
+ c.innerHTML=`<button class="x" id="cx" aria-label="Close">×</button><h2>${esc(L.name)}</h2>${L.aka?`<p class="small">GLLKA name: ${esc(L.aka)}</p>`:''}
  ${ph&&ok.test(ph.src)?`<img src="${esc(ph.src)}" alt="${esc(ph.caption||L.name)}"><p class="small">${esc(ph.caption)}</p>`:''}
- <canvas id="strip" role="img" aria-label="Light rhythm over 20 seconds"></canvas><p>${esc(plain(L.k,L))}</p>
- <dl><dt>As listed</dt><dd>${esc(L.c)}</dd>${L.h?`<dt>Height</dt><dd>${+L.h} ft above water</dd>`:''}${L.r?`<dt>Range</dt><dd>${+L.r} miles</dd>`:''}${L.cp?`<dt>Candlepower</dt><dd>${(+L.cp).toLocaleString('en-US')}</dd>`:''}${L.lit?`<dt>${L.page?'Established':'First lit'}</dt><dd>${+L.lit}</dd>`:''}${L.n?`<dt>${L.ca?'Canadian list no.':'Light List no.'}</dt><dd>${+L.n}${L.page?`, page ${+L.page}`:''}</dd>`:''}<dt>Position</dt><dd>${d(L.y,'N','S')}, ${d(L.x,'E','W')}</dd></dl>
+ ${L.dark?'':'<canvas id="strip" role="img" aria-label="Light rhythm over 20 seconds"></canvas>'}<p>${esc(plain(L.k,L))}</p>
+ <dl>${L.dark?'':`<dt>As listed</dt><dd>${esc(L.c||'Not given')}</dd>`}${L.h?`<dt>Height</dt><dd>${+L.h} ft above water</dd>`:''}${L.r?`<dt>Range</dt><dd>${+L.r} miles</dd>`:''}${L.cp?`<dt>Candlepower</dt><dd>${(+L.cp).toLocaleString('en-US')}</dd>`:''}${L.lit?`<dt>${L.page?'Established':'First lit'}</dt><dd>${+L.lit}</dd>`:''}${L.n?`<dt>${L.ca?'Canadian list no.':'Light List no.'}</dt><dd>${+L.n}${L.page?`, page ${+L.page}`:''}</dd>`:''}<dt>Position</dt><dd>${d(L.y,'N','S')}, ${d(L.x,'E','W')}</dd></dl>
  ${L.structure?`<p>${esc(L.structure)}</p>`:''}${L.fog?`<p>Fog signal: ${esc(L.fog)}.</p>`:''}${L.note?`<p>${esc(L.note)}</p>`:''}${L.posnote?`<p>${L.ok===0?'<span class="flag">Position to confirm.</span> ':''}${esc(L.posnote)}</p>`:''}
- <p class="small">Source: ${esc(L.src||E.meta.source||'loaded list')}</p>${ph?'':'<p class="small">No photo linked yet.</p>'}
- <div class="act"><button id="cgo">${view=='map'?'See it from the water':'Look at it'}</button></div>`;
+ ${more(L)}<p class="small">Source: ${esc(L.src||E.meta.source||'loaded list')}</p>${ph?'':'<p class="small">No photo linked yet.</p>'}
+ ${L.dark?'':`<div class="act"><button id="cgo">${view=='map'?'See it from the water':'Look at it'}</button></div>`}`;
  $('cx').onclick=()=>pick(null);
- $('cgo').onclick=()=>{if(view=='map'){ // find open water about 3 nm off
+ if(!L.dark)$('cgo').onclick=()=>{if(view=='map'){ // find open water about 3 nm off
    let best=null;for(const r of[3,2,1.2,4.5]){for(let b=0;b<360&&!best;b+=20){const x=L.x+Math.sin(b*R)*r/NM/Math.cos(L.y*R),y=L.y+Math.cos(b*R)*r/NM;if(!afloat(x,y))continue;ship.x=x;ship.y=y;near.t=-9;scan(0);if(!near.hid.has(L))best=[x,y]}if(best)break}
    if(!best)return;[ship.x,ship.y]=best;ship.path=null;ship.on=false;$('go').textContent='Sail';$('voy').value=VOY.length-1;ship.h=vec(L.x,L.y)[1];ship.look=0;near.t=-9;show('deck');pick(L)}
   else ship.look=vec(L.x,L.y)[1]-ship.h}}
@@ -285,17 +321,18 @@ function strip(t){const c=$('strip');if(!c||$('card').hidden)return;const[g,W,H]
 /* ---------- controls ---------- */
 function show(v){view=v;$('mapwrap').hidden=v!='map';$('deckwrap').hidden=v=='map';$('vMap').setAttribute('aria-pressed',v=='map');$('vDeck').setAttribute('aria-pressed',v!='map');pick(null);$('lists').hidden=true;if(v=='map')flyTo(ship.x,ship.y,Math.max(cam.z,900))}
 $('vMap').onclick=()=>show('map');$('vDeck').onclick=()=>{if(view!='deck')show('deck')};
-function setEra(i,go=true){E=eras[i];sel=null;$('card').hidden=true;$('era').value=i;near.t=-9;const n=E.lights.length;
- $('note').textContent=i==0?(E.meta.partial?`Preview: ${n} lights and buoys, from the Coast Guard list as copied by NOAA in December 2025. Small harbor lights and most buoys come with the full list. Not for navigation.`:`${n.toLocaleString('en-US')} lights and buoys. U.S. list of ${E.meta.updated}${E.meta.ca?`, Canadian list corrected to ${E.meta.ca}`:''}. Not for navigation.`)
-  :E.meta.label=='1931'&&E.meta.bridge===false&&E.lights[0].page?`${n} lights and buoys from the 1931 Light List, covering Lake Michigan, Green Bay and the Straits of Mackinac. Dashed circles mark positions to confirm.`:`${E.meta.label}: ${n} lights loaded from your table.`;
+function setEra(i,go=true){E=eras[i];sel=null;$('card').hidden=true;$('era').value=i;near.t=-9;const n=E.lights.filter(l=>!l.dark).length,nd=E.lights.length-n;$('darkl').hidden=!nd;
+ $('note').textContent=i==0?(E.meta.partial?`Preview: ${n} lights and buoys, from the Coast Guard list as copied by NOAA in December 2025. Small harbor lights and most buoys come with the full list. Not for navigation.`:`${n.toLocaleString('en-US')} lights and buoys. U.S. list of ${E.meta.updated}${E.meta.ca?`, Canadian list corrected to ${E.meta.ca}`:''}. ${nd?`Small squares are ${nd} unlit lighthouses. `:''}Not for navigation.`)
+  :E.meta.label=='1931'&&E.meta.bridge===false&&E.lights[0].page?`${n} lights and buoys from the 1931 Light List, covering all five Great Lakes and their connecting rivers. Dashed circles mark positions to confirm. Many small channel buoys are left out.`:`${E.meta.label}: ${n} lights loaded from your table.`;
  if(go&&i>0){const B=E.meta.bounds,xs=B?[B[0],B[2]]:E.lights.map(l=>l.x),ys=B?[my(B[1]),my(B[3])]:E.lights.map(l=>my(l.y)),r=$('map').getBoundingClientRect(),W=r.width||900,H=r.height||600,a=Math.min(...xs),b=Math.max(...xs),c=Math.min(...ys),d=Math.max(...ys);cam.x=(a+b)/2;cam.y=(c+d)/2;cam.z=Math.min(5000,W*.74/Math.max(.02,b-a),H*.7/Math.max(.02,d-c))}}
 const menu=()=>$('era').innerHTML=eras.map((e,i)=>`<option value="${i}">${esc(e.meta.label)}</option>`).join('');
 $('era').onchange=e=>setEra(+e.target.value,view=='map');
 $('still').onchange=e=>still=e.target.checked;
 $('more').onclick=()=>{const l=$('lists');l.hidden=!l.hidden;$('card').hidden=true;sel=null};$('lx').onclick=()=>$('lists').hidden=true;
 $('zin').onclick=()=>{const r=$('map').getBoundingClientRect();zoom(1.7,r.width/2,r.height/2)};$('zout').onclick=()=>{const r=$('map').getBoundingClientRect();zoom(1/1.7,r.width/2,r.height/2)};
-$('q').oninput=e=>{const s=e.target.value.trim().toLowerCase(),h=$('hits');const m=s?E.lights.filter(l=>l.name.toLowerCase().includes(s)).slice(0,6):[];h.hidden=!s;h.innerHTML=m.map(l=>`<button data-i="${l.id}">${esc(l.name)}</button>`).join('')||'<p class="small" style="padding:0 12px">No light by that name in this list.</p>'};
-$('hits').onclick=e=>{const b=e.target.closest('button');if(!b)return;const L=E.lights[b.dataset.i];if(L.b)$('buoys').checked=true;flyTo(L.x,L.y,Math.max(cam.z,900));pick(L);$('hits').hidden=true;$('q').value=''};
+$('q').oninput=e=>{const s=e.target.value.trim().toLowerCase(),h=$('hits');const m=s?E.lights.filter(l=>(l.name+' '+(l.aka||'')).toLowerCase().includes(s)).slice(0,6):[];h.hidden=!s;h.innerHTML=m.map(l=>`<button data-i="${l.id}">${esc(l.name)}${l.aka?` (${esc(l.aka)})`:''}${l.dark?' (unlit)':''}</button>`).join('')||'<p class="small" style="padding:0 12px">No light by that name in this list.</p>'};
+$('hits').onclick=e=>{const b=e.target.closest('button');if(!b)return;const L=E.lights[b.dataset.i];if(L.b)$('buoys').checked=true;if(L.dark)$('dark').checked=true;flyTo(L.x,L.y,Math.max(cam.z,900));pick(L);$('hits').hidden=true;$('q').value=''};
+ship.eye=+store.get('gl-eye')||25;$('eye').value=ship.eye;if(!$('eye').value){ship.eye=25;$('eye').value=25}$('eye').onchange=e=>{ship.eye=+e.target.value;store.set('gl-eye',ship.eye);near.t=-9};
 $('voy').onchange=e=>start(+e.target.value);$('go').onclick=()=>{ship.on=!ship.on;if(ship.on&&ship.path&&!ship.path[ship.leg])start(+$('voy').value);$('go').textContent=ship.on?'Stop':'Sail'};
 const steer=d=>{ship.path=null;$('voy').value=VOY.length-1;ship.h=(ship.h+d+360)%360};$('port').onclick=()=>steer(-10);$('star').onclick=()=>steer(10);
 $('rate').onchange=e=>ship.rate=+e.target.value;$('bin').onclick=()=>{const on=fov==70;fov=on?14:70;$('bin').setAttribute('aria-pressed',on);$('bin').style.borderColor=on?'var(--mag)':''};
@@ -335,14 +372,28 @@ function join(us,ca){const near=(a,b)=>Math.hypot((a.x-b.x)*Math.cos(a.y*R),a.y-
  for(const c of ca.lights)c.src='Canadian Coast Guard List of Lights, Inland Waters, corrected to '+ca.meta.updated;
  us.lights=keep.concat(ca.lights.filter(c=>!drop.has(c)));us.meta.ca=ca.meta.updated}
 
+/* GLLKA's lighthouse list: fills in patterns the Coast Guard leaves blank, adds GLLKA's names, and adds lighthouses that are not lit */
+const way=(a,b)=>{const f=s=>(s.toLowerCase().match(/\b(north|south|east|west)\b/)||[])[1],x=f(a),y=f(b);return x&&y&&x!=y};
+function houses(us,h,old){const by=new Map(us.lights.map(l=>[l.n,l])),nm=(a,b)=>Math.hypot((a.x-b.x)*Math.cos(a.y*R),a.y-b.y)*NM;
+ if(!old)for(const f of h.fill){const l=f.n&&by.get(f.n);if(!l)us.lights.push(f);else{if(!l.c){l.c=f.c;l.note=[l.note,f.note].filter(Boolean).join(' ')}l.h??=f.h;l.r??=f.r}}
+ const L=us.lights.filter(l=>!l.b),w=s=>s.toLowerCase().replace(/[^a-z ]/g,' ').split(' ').filter(q=>q.length>3&&!/^(light|lighthouse|range|front|rear|island|point|harbor|harbour|river|north|south|east|west|pier|pierhead|breakwater|inner|outer|entrance|passage|main)$/.test(q));
+ for(const g of old?[...h.dark,...h.names].filter(g=>!/Root River|Old Channel|Thames/.test(g.name)):h.names){let b=null,bd=.7;const W=w(g.name);for(const l of L){if(Math.abs(l.y-g.y)>.012)continue;const d=nm(l,g),same=W.some(q=>l.name.toLowerCase().includes(q));if(d>(same?.7:W.length?.05:.12)||old&&way(l.name,g.name))continue;const v=d+(same?0:.05);if(v<bd){bd=v;b=l}}
+  if(b&&!b.gl){b.gl=g.name;if(old)continue;b.lit??=g.lit;if(short(b.name).toLowerCase()!=g.name.toLowerCase())b.aka=g.name}}
+ if(!old)for(const d of h.dark)us.lights.push({...d,gl:d.name,dark:1,src:h.meta.source})}
+
+/* range lights: find each pair, the bearing that lines them up, and how far off that line they can be seen */
+function ranges(E){const m={};E.ranges=[];for(const l of E.lights){if(l.b||l.dark)continue;const q=l.name.match(/^(.*?)\b(?:Range )?(Front|Rear)\b/i);if(q)(m[q[1].trim().toLowerCase()]??={})[q[2].toLowerCase()]=l}
+ for(const n in m){const{front:f,rear:q}=m[n];if(!f||!q)continue;const k=Math.cos(f.y*R),dx=(q.x-f.x)*k,dy=q.y-f.y,d=Math.hypot(dx,dy)*NM;if(d<.02||d>3)continue;const b=(Math.atan2(dx,dy)/R+360)%360;E.ranges.push({f,q,b});
+  for(const l of[f,q]){const w=(l.note||'').match(/Visible ([\d.]+)° each side of range/);if(w)l.arc=[b,+w[1]]}}}
+
 /* ---------- start ---------- */
 function frame(ms){const t=ms/1000,dt=Math.min(.1,t-last);last=t;if(E){if(view=='map')chart(t);else{sail(dt);deck(t)}if(sel)strip(t)}requestAnimationFrame(frame)}
 (async()=>{const get=f=>fetch('data/'+f).then(r=>{if(!r.ok)throw Error(f);return r.json()});
- try{const[s,a,b,ca]=await Promise.all([get('shore.json'),get('lights.json'),get('1931.json'),get('canada.json').catch(()=>null)]);if(ca)join(a,ca);photos=await get('photos.json').catch(()=>({}));
+ try{const[s,a,b,ca]=await Promise.all([get('shore.json'),get('lights.json'),get('1931.json'),get('canada.json').catch(()=>null)]);if(ca)join(a,ca);const hs=await get('lighthouses.json').catch(()=>null);if(hs){houses(a,hs);houses(b,hs,true)}links=await get('links.json').catch(()=>({}));photos=await get('photos.json').catch(()=>({}));
   const un=p=>{let x=0,y=0;const o=[];for(let i=0;i<p.length;i+=2){x+=p[i];y+=p[i+1];o.push([x/s.scale,y/s.scale])}return o};
-  shore={lakes:s.lakes.map(un),islands:s.islands.map(un)};for(const p of[...shore.lakes,...shore.islands])p.forEach((q,i)=>{const n=p[(i+1)%p.length];segs.push([q[0],q[1],n[0],n[1]])});
-  eras=[prep(a),prep(b)];menu();setEra(0,false);const v=store.get('gl-list');if(v){load(v.name,v.text,false);setEra(0,false);const r=$('map').getBoundingClientRect();home(r.width,r.height)}
-  start(0);window.app={cam,ship,show,setEra,pick,flyTo,start,parse,plain,eras,afloat,VOY,near};
+  shore={lakes:s.lakes.map(un),islands:s.islands.map(un)};shore.L=levels(shore.lakes);shore.I=levels(shore.islands);for(const p of[...shore.lakes,...shore.islands])p.forEach((q,i)=>{const n=p[(i+1)%p.length];segs.push([q[0],q[1],n[0],n[1]])});
+  eras=[prep(a),prep(b)];eras.forEach(ranges);menu();setEra(0,false);const v=store.get('gl-list');if(v){load(v.name,v.text,false);setEra(0,false);const r=$('map').getBoundingClientRect();home(r.width,r.height)}
+  start(0);window.app={guide,cam,ship,show,setEra,pick,flyTo,start,parse,plain,eras,afloat,VOY,near};
  }catch(e){$('note').textContent='The light data did not load. Reload the page to try again.'}
  requestAnimationFrame(frame)})();
 }

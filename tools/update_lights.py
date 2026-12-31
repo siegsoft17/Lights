@@ -4,7 +4,7 @@ First choice: the GeoJSON files NAVCEN publishes at https://navcen.uscg.gov/msi
 Fallback:     NOAA's copy of the same list (refreshed less often).
 Uses only the Python standard library. Run:  python tools/update_lights.py
 """
-import datetime, email.utils, json, pathlib, sys, urllib.parse, urllib.request
+import datetime, email.utils, json, pathlib, re, sys, urllib.error, urllib.parse, urllib.request
 
 OUT = pathlib.Path(__file__).resolve().parent.parent / "data" / "lights.json"
 NAVCEN = "https://navcen.uscg.gov/sites/default/files/msi/lightListD09_{}.geojson"
@@ -30,7 +30,13 @@ def light(n, name, char, x, y, height, rng, structure, remark):
     name, char = (name or "").strip(), (char or "").strip()
     x, y = num_f(x), num_f(y)
     # V-AIS marks exist only on a ship's screen, so there is no light to draw
-    if not (name and char and x and y) or "V-AIS" in name:
+    if not (name and x and y) or "V-AIS" in name:
+        return None
+    # The list leaves the flash pattern blank for some real lights, so go by the name. The page says the pattern is
+    # not given. Canadian ones are skipped here because Canada's own list has them.
+    if not char and (not re.search(r"\bLight(ed|house)?\b", name) or re.search(r"daybeacon|power and light|\(C\)", name, re.I)
+                     or ("buoy" in name.lower() and "lighted" not in name.lower())
+                     or "remove from list" in (remark or "").lower()):
         return None
     o = {"n": num(n), "name": name, "c": char, "x": round(x, 5), "y": round(y, 5)}
     if num(height): o["h"] = num(height)
@@ -74,7 +80,7 @@ def from_noaa():
     edited = datetime.datetime.fromtimestamp(info["editingInfo"]["lastEditDate"] / 1000, datetime.timezone.utc)
     rows, start = [], 0
     while True:
-        q = urllib.parse.urlencode({"where": "characteristics is not null", "geometry": "-92.5,41,-74.6,49.2",
+        q = urllib.parse.urlencode({"where": "characteristics is not null or aidname like '%Light%'", "geometry": "-92.5,41,-74.6,49.2",
             "geometryType": "esriGeometryEnvelope", "inSR": 4326, "outSR": 4326, "outFields": "*",
             "orderByFields": "objectid", "resultOffset": start, "resultRecordCount": 1000, "f": "json"})
         data, _ = fetch(f"{NOAA}/query?{q}")
