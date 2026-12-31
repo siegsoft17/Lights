@@ -1,1 +1,6 @@
-
+.git
+.github
+tools
+node_modules
+README.md
+wrangler.jsonc
