@@ -38,6 +38,10 @@ Photos in a public repository are visible to everyone, so add only those GLLKA m
 
 `data/1931.json` holds lights transcribed from the 1931 Light List. In each row `x` is longitude, `y` latitude, `h` height in feet, `r` the miles seen, `cp` candlepower and `seq` the exact timing ("W6 24 R6 24" is white 6 seconds, dark 24, red 6, dark 24). `ok` is 0 when the position needs checking. Visitors can also open their own table with the *Lists* button.
 
+## Canadian lights
+
+`data/canada.json` comes from the Canadian Coast Guard's *List of Lights, Inland Waters* PDF. Canada corrects it monthly at most, so refresh it by hand once or twice a year: download the complete volume from https://www.notmar.gc.ca/list-lights, then run `pip install pdfplumber` and `python tools/import_canada.py iwvolumee.pdf`. The credit under *Lists* is a condition of the licence, so please keep it.
+
 ## Sources
 
-Lights: U.S. Coast Guard Light List. Shoreline: GSHHG (Wessel and Smith), LGPL. Not for navigation.
+Lights: U.S. Coast Guard Light List and Canadian Coast Guard List of Lights. Shoreline: GSHHG (Wessel and Smith), LGPL. Not for navigation.

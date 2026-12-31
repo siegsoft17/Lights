@@ -86,7 +86,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
   <label for="lfile">Or open a .csv file</label><input type="file" id="lfile" accept=".csv,text/csv,text/plain">
   <div class="act"><button id="lgo">Show this list</button><button id="lex">Fill in an example</button></div><p id="lmsg" role="status"></p>
   <p class="small">Older wording such as “F. R.”, “Flashing white every 10 sec.” and “Alt. Fl. W. and R.” is understood. A loaded list stays in this browser only.</p>
-  <h2>Steady lights</h2><label class="chk"><input type="checkbox" id="still">Show every light without flashing</label></aside>
+  <h2>Steady lights</h2><label class="chk"><input type="checkbox" id="still">Show every light without flashing</label>
+  <h2>About the data</h2><p class="small">United States: U.S. Coast Guard Light List, District 9.</p><p class="small">Canada: Contains information published by the Canadian Coast Guard and Department of Fisheries and Oceans licensed under the <a href="https://www.canada.ca/en/canadian-coast-guard/corporate/publications/open-information-licence.html" style="color:inherit">Canadian Coast Guard Open Information Licence</a>. This Information is available in its original format for free download on the Canadian Coast Guard website and the Monthly Edition of the Notices to Mariners (NOTMAR) website.</p><p class="small">1931: U.S. Lighthouse Service, scanned by the Great Lakes Lighthouse Keepers Association.</p><p class="small">Neither Coast Guard produced or endorses this map. Heights and ranges from the Canadian list were converted to feet and statute miles. Not for navigation.</p></aside>
 </main></div>
 <script>
 {
@@ -98,12 +99,13 @@ const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return 
 function parse(src){
  let s=' '+String(src||'').replace(/[.,;]/g,m=>m=='.'?'\u0001':' ').replace(/(\d)\u0001(\d)/g,'$1.$2').replace(/\u0001/g,' ')+' ';
  s=s.replace(/fixed/ig,'F').replace(/occulting|occ/ig,'Oc').replace(/alternat\w+|\balt\b/ig,'Al').replace(/isophase|equal interval/ig,'Iso').replace(/quick(-| )?flash\w*/ig,'Q').replace(/group flash\w*|gp fl/ig,'Fl').replace(/flash\w*|\bflg\b|revolving|\brev\b/ig,'Fl').replace(/white/ig,'W').replace(/\bred\b/ig,'R').replace(/green/ig,'G').replace(/yellow|amber/ig,'Y').replace(/\band\b|&|every|\bev\b/ig,' ');
- const per=+(s.match(/([\d.]+)\s*s(ec\w*)?\b/i)||[])[1]||0,mn=+(s.match(/([\d.]+)\s*min/i)||[])[1]||0,grp=+(s.match(/\((\d)/)||s.match(/(\d)\s*Fl/)||[])[1]||1;
- const t=/\bMo\b/.test(s)?'Mo':/\bAl/.test(s)?'Al':/\bIso/.test(s)?'Iso':/\bOc/.test(s)?'Oc':/\bV?Q/.test(s)?'Q':/\bL?Fl/.test(s)?'Fl':'F';
+ const per=+(s.match(/([\d.]+)\s*s(ec\w*)?\b/i)||[])[1]||0,mn=+(s.match(/([\d.]+)\s*min/i)||[])[1]||0,plus=/\(\s*2\s*\+\s*1/.test(s),grp=plus?3:+(s.match(/\((\d)/)||s.match(/(\d)\s*Fl/)||[])[1]||1;
+ const t=/\bMo\b/.test(s)?'Mo':/\bAl/.test(s)?'Al':/\bIso/.test(s)?'Iso':/\bOc/.test(s)?'Oc':/\bV?Q/.test(s)?(grp>1&&per?'QG':'Q'):/\bL?Fl/.test(s)?'Fl':'F';
  const cs=(s.replace(/\b(Fl|LFl|Oc|Iso|Al|Mo|VQ|Q|F)\b/g,' ').replace(/\([^)]*\)/g,' ').match(/\b[WRGY]{1,3}\b/g)||[]).join('').split('');
  const col=[...new Set(cs)];if(!col.length)col.push('W');
  let p=per||mn*60;if(!p)p={F:0,Q:1,Iso:6,Oc:4,Fl:4,Al:10,Mo:8}[t];
- return{t,col:t=='Al'&&col.length<2?['W','R']:col,p,grp,src};
+ const sec=t=='F'&&col.length>1;if(sec&&col.includes('W'))col.sort((a,b)=>(b=='W')-(a=='W'));
+ return{t,plus,sec,long:/\bLFl/.test(s),col:t=='Al'&&col.length<2?['W','R']:col,p,grp,src};
 }
 /* exact timing from an old list: "W6 24 R6 24" = white 6 s, dark 24 s, red 6 s, dark 24 s; lower case = dimmer fixed light */
 function timing(L){if(!L.seq)return;L.q=L.seq.split(' ').map(p=>{const m=p.match(/^([WRGYwrgy]?)(.+)$/);return{c:m[1].toUpperCase(),dim:/[a-z]/.test(m[1]),d:+m[2]}});L.k.p=L.q.reduce((a,b)=>a+b.d,0)}
@@ -116,12 +118,13 @@ function glow(L,s){
  if(k.t=='Oc')return[k.col[0],1-pulse(0,Math.max(.8,k.p*.25))];
  if(k.t=='Q')return[k.col[0],pulse(0,.4)];
  if(k.t=='Mo')return[k.col[0],Math.max(pulse(0,.5),pulse(1,1.6))];
- const d=Math.min(1,Math.max(.45,k.p*.09));
+ if(k.t=='QG'){let g=0;for(let i=0;i<k.grp;i++)g=Math.max(g,pulse(i,.4));if(k.long)g=Math.max(g,pulse(k.grp,2));return[k.col[0],g]}
+ const d=k.long?Math.min(2.2,k.p*.4):Math.min(1,Math.max(.35,k.p*.09));
  if(k.t=='Al'){const h=k.p/2;return u<h?[k.col[0],pulse(0,d)]:[k.col[1],pulse(h,d)]}
- let g=0;for(let i=0;i<k.grp;i++)g=Math.max(g,pulse(i*(d+.9),d));return[k.col[0],g];
+ let g=0;for(let i=0;i<k.grp;i++)g=Math.max(g,pulse(k.plus?[0,.9,2.6][i]:i*Math.min(d+.9,k.p*.75/k.grp),k.plus?.4:d));return[k.col[0],g];
 }
 function plain(k,L){if(L?.q&&L.q.length>1){const d=e=>e.d+(e.d==1?' second':' seconds');if(L.q.some(e=>e.dim)){const a=L.q.find(e=>e.dim),b=L.q.find(e=>!e.dim);return`Steady ${CN[a.c]} light with a ${a.c==b.c?'brighter':CN[b.c]} ${b.d}-second flash every ${k.p} seconds`};return L.q.map(e=>e.c?`${CN[e.c]} for ${d(e)}`:`dark for ${d(e)}`).join(', ').replace(/^./,m=>m.toUpperCase())}const c=k.col.map(x=>CN[x]),P=k.p+' seconds';
- return{F:`Steady ${c[0]} light`,Fl:k.grp>1?`${k.grp} ${c[0]} flashes every ${P}`:`One ${c[0]} flash every ${P}`,Oc:`Steady ${c[0]}, going dark briefly every ${P}`,Iso:`${c[0]} light, on and off for equal times, every ${P}`,Q:`Quick ${c[0]} flashes, about one a second`,Al:`${c[0]} and ${c[1]} flashes in turn, repeating every ${P}`,Mo:`${c[0]} light flashing Morse code`}[k.t].replace(/^./,m=>m.toUpperCase())}
+ return{F:k.sec?`Steady light that shows ${c.join(', ')} in different directions. This map shows it ${c[0]}`:`Steady ${c[0]} light`,QG:`${k.grp} quick ${c[0]} flashes${k.long?' and one long flash':''} every ${P}`,Fl:k.plus?`Two ${c[0]} flashes, then one more, every ${P}`:k.long&&k.grp<2?`One long ${c[0]} flash every ${P}`:k.grp>1?`${k.grp} ${c[0]} flashes every ${P}`:`One ${c[0]} flash every ${P}`,Oc:`Steady ${c[0]}, going dark briefly every ${P}`,Iso:`${c[0]} light, on and off for equal times, every ${P}`,Q:`Quick ${c[0]} flashes, about one a second`,Al:`${c[0]} and ${c[1]} flashes in turn, repeating every ${P}`,Mo:`${c[0]} light flashing Morse code`}[k.t].replace(/^./,m=>m.toUpperCase())}
 
 /* ---------- state ---------- */
 let eras=[],E=null,shore={lakes:[],islands:[]},segs=[],photos={},still=matchMedia('(prefers-reduced-motion:reduce)').matches,view='map',sel=null,last=0,hot=[];
@@ -148,7 +151,7 @@ function drawMap(g,W,H,cx,cy,z,mini){
  return[X,Y];
 }
 const WATER=[['Lake Superior',-87.6,47.75],['Lake Michigan',-87,43.45],['Lake Huron',-82.35,44.55],['Georgian Bay',-80.75,45.3],['Lake Erie',-81.1,42.25],['Lake Ontario',-77.75,43.62]],
-TOWN=[['Duluth',-92.1,46.79],['Marquette',-87.4,46.545],['Sault Ste. Marie',-84.35,46.49],['Mackinaw City',-84.728,45.777],['St. Ignace',-84.728,45.866],['Mackinac Island',-84.62,45.862],['Cheboygan',-84.474,45.64],['Alpena',-83.43,45.06],['Detroit',-83.05,42.33],['Cleveland',-81.69,41.49],['Buffalo',-78.88,42.89],['Chicago',-87.63,41.88],['Milwaukee',-87.91,43.04],['Green Bay',-88.02,44.51],['Toronto',-79.38,43.66],['Oswego',-76.51,43.45]];
+TOWN=[['Duluth',-92.1,46.79],['Marquette',-87.4,46.545],['Sault Ste. Marie',-84.35,46.49],['Mackinaw City',-84.728,45.777],['St. Ignace',-84.728,45.866],['Mackinac Island',-84.62,45.862],['Cheboygan',-84.474,45.64],['Alpena',-83.43,45.06],['Detroit',-83.05,42.33],['Cleveland',-81.69,41.49],['Buffalo',-78.88,42.89],['Chicago',-87.63,41.88],['Milwaukee',-87.91,43.04],['Green Bay',-88.02,44.51],['Toronto',-79.38,43.66],['Oswego',-76.51,43.45],['Kingston',-76.48,44.23],['Goderich',-81.71,43.745],['Tobermory',-81.665,45.253],['Owen Sound',-80.944,44.567],['Parry Sound',-80.035,45.345],['Thunder Bay',-89.25,48.38],['Port Colborne',-79.25,42.886]];
 function chart(t){
  const[g,W,H]=fit($('map'));if(!W)return;
  if(!cam.z)home(W,H);
@@ -184,6 +187,8 @@ const VOY=[
  ['Whitefish Bay, downbound to the Soo',[[-85.0,46.92],[-84.86,46.77],[-84.75,46.57],[-84.62,46.485]]],
  ['Lake Michigan, arriving at Chicago',[[-87.2,42.1],[-87.45,41.97],[-87.58,41.89]]],
  ['Lake Michigan, Manitou Passage',[[-86.35,44.7],[-86.2,44.92],[-85.98,45.0],[-85.75,45.15],[-85.6,45.35]]],
+ ['Georgian Bay, past Tobermory',[[-82.0,45.30],[-81.80,45.40],[-81.55,45.37],[-81.2,45.33],[-80.9,45.1]]],
+ ['Lake Ontario, arriving at Toronto',[[-79.1,43.50],[-79.28,43.57],[-79.37,43.605]]],
  ['Green Bay, through Death’s Door',[[-86.75,45.24],[-86.90,45.265],[-86.965,45.288],[-87.01,45.32],[-87.12,45.34]]],
  ['Milwaukee, arriving from the lake',[[-87.70,43.05],[-87.80,43.028],[-87.875,43.026]]],
  ['Lake Huron, upbound past Thunder Bay',[[-83.0,44.75],[-83.1,45.06],[-83.25,45.28],[-83.7,45.55]]],
@@ -266,7 +271,7 @@ function pick(L){sel=L;const c=$('card');$('lists').hidden=true;c.hidden=!L;if(!
  c.innerHTML=`<button class="x" id="cx" aria-label="Close">×</button><h2>${esc(L.name)}</h2>
  ${ph&&ok.test(ph.src)?`<img src="${esc(ph.src)}" alt="${esc(ph.caption||L.name)}"><p class="small">${esc(ph.caption)}</p>`:''}
  <canvas id="strip" role="img" aria-label="Light rhythm over 20 seconds"></canvas><p>${esc(plain(L.k,L))}</p>
- <dl><dt>As listed</dt><dd>${esc(L.c)}</dd>${L.h?`<dt>Height</dt><dd>${+L.h} ft above water</dd>`:''}${L.r?`<dt>Range</dt><dd>${+L.r} miles</dd>`:''}${L.cp?`<dt>Candlepower</dt><dd>${(+L.cp).toLocaleString('en-US')}</dd>`:''}${L.lit?`<dt>${L.page?'Established':'First lit'}</dt><dd>${+L.lit}</dd>`:''}${L.n?`<dt>Light List no.</dt><dd>${+L.n}${L.page?`, page ${+L.page}`:''}</dd>`:''}<dt>Position</dt><dd>${d(L.y,'N','S')}, ${d(L.x,'E','W')}</dd></dl>
+ <dl><dt>As listed</dt><dd>${esc(L.c)}</dd>${L.h?`<dt>Height</dt><dd>${+L.h} ft above water</dd>`:''}${L.r?`<dt>Range</dt><dd>${+L.r} miles</dd>`:''}${L.cp?`<dt>Candlepower</dt><dd>${(+L.cp).toLocaleString('en-US')}</dd>`:''}${L.lit?`<dt>${L.page?'Established':'First lit'}</dt><dd>${+L.lit}</dd>`:''}${L.n?`<dt>${L.ca?'Canadian list no.':'Light List no.'}</dt><dd>${+L.n}${L.page?`, page ${+L.page}`:''}</dd>`:''}<dt>Position</dt><dd>${d(L.y,'N','S')}, ${d(L.x,'E','W')}</dd></dl>
  ${L.structure?`<p>${esc(L.structure)}</p>`:''}${L.fog?`<p>Fog signal: ${esc(L.fog)}.</p>`:''}${L.note?`<p>${esc(L.note)}</p>`:''}${L.posnote?`<p>${L.ok===0?'<span class="flag">Position to confirm.</span> ':''}${esc(L.posnote)}</p>`:''}
  <p class="small">Source: ${esc(L.src||E.meta.source||'loaded list')}</p>${ph?'':'<p class="small">No photo linked yet.</p>'}
  <div class="act"><button id="cgo">${view=='map'?'See it from the water':'Look at it'}</button></div>`;
@@ -281,7 +286,7 @@ function strip(t){const c=$('strip');if(!c||$('card').hidden)return;const[g,W,H]
 function show(v){view=v;$('mapwrap').hidden=v!='map';$('deckwrap').hidden=v=='map';$('vMap').setAttribute('aria-pressed',v=='map');$('vDeck').setAttribute('aria-pressed',v!='map');pick(null);$('lists').hidden=true;if(v=='map')flyTo(ship.x,ship.y,Math.max(cam.z,900))}
 $('vMap').onclick=()=>show('map');$('vDeck').onclick=()=>{if(view!='deck')show('deck')};
 function setEra(i,go=true){E=eras[i];sel=null;$('card').hidden=true;$('era').value=i;near.t=-9;const n=E.lights.length;
- $('note').textContent=i==0?(E.meta.partial?`Preview: ${n} lights and buoys, from the Coast Guard list as copied by NOAA in December 2025. Small harbor lights and most buoys come with the full list. Not for navigation.`:`${n} lights and buoys. Coast Guard Light List of ${E.meta.updated}. Not for navigation.`)
+ $('note').textContent=i==0?(E.meta.partial?`Preview: ${n} lights and buoys, from the Coast Guard list as copied by NOAA in December 2025. Small harbor lights and most buoys come with the full list. Not for navigation.`:`${n.toLocaleString('en-US')} lights and buoys. U.S. list of ${E.meta.updated}${E.meta.ca?`, Canadian list corrected to ${E.meta.ca}`:''}. Not for navigation.`)
   :E.meta.label=='1931'&&E.meta.bridge===false&&E.lights[0].page?`${n} lights and buoys from the 1931 Light List, covering Lake Michigan, Green Bay and the Straits of Mackinac. Dashed circles mark positions to confirm.`:`${E.meta.label}: ${n} lights loaded from your table.`;
  if(go&&i>0){const B=E.meta.bounds,xs=B?[B[0],B[2]]:E.lights.map(l=>l.x),ys=B?[my(B[1]),my(B[3])]:E.lights.map(l=>my(l.y)),r=$('map').getBoundingClientRect(),W=r.width||900,H=r.height||600,a=Math.min(...xs),b=Math.max(...xs),c=Math.min(...ys),d=Math.max(...ys);cam.x=(a+b)/2;cam.y=(c+d)/2;cam.z=Math.min(5000,W*.74/Math.max(.02,b-a),H*.7/Math.max(.02,d-c))}}
 const menu=()=>$('era').innerHTML=eras.map((e,i)=>`<option value="${i}">${esc(e.meta.label)}</option>`).join('');
@@ -322,10 +327,18 @@ $('lgo').onclick=()=>{$('lmsg').textContent=load($('lname').value.trim()||'My li
 $('lex').onclick=()=>{$('lname').value='Example 1900';$('ltext').value='name,lat,lon,characteristic,height,range,note\nExample Point,45 47 15 N,84 43 46 W,"Fl. R., 10 sec.",62,14,Made-up row to show the format\nExample Reef,45.7730,-84.1380,"Alt. Fl. W. and R., 60 sec.",86,17,\nExample Island,45.8550,-84.8636,F. R.,71,14,'};
 $('lfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('ltext').value=await f.text();if(!$('lname').value)$('lname').value=f.name.replace(/\.\w+$/,'')};
 
+/* Canadian list: its entry replaces the U.S. list's copy of the same light; a U.S. light that Canada repeats is kept once */
+function join(us,ca){const near=(a,b)=>Math.hypot((a.x-b.x)*Math.cos(a.y*R),a.y-b.y)*NM,col=l=>parse(l.c).col.join(''),grid=new Map(),key=(x,y)=>Math.round(x*20)+','+Math.round(y*20),around=(m,l)=>{const o=[];for(const i of[-1,0,1])for(const j of[-1,0,1])o.push(...m.get((Math.round(l.x*20)+i)+','+(Math.round(l.y*20)+j))||[]);return o};
+ for(const l of ca.lights){const k=key(l.x,l.y);grid.has(k)?grid.get(k).push(l):grid.set(k,[l])}
+ const drop=new Set(),keep=us.lights.filter(u=>{if(!/\(C\)/.test(u.name)){for(const c of around(grid,u))if(near(u,c)<.03&&col(u)==col(c)&&!u.b==!c.b)drop.add(c);return true}
+  return!around(grid,u).some(c=>!u.b==!c.b&&near(u,c)<(u.b?.25:.35)&&col(u)==col(c))});
+ for(const c of ca.lights)c.src='Canadian Coast Guard List of Lights, Inland Waters, corrected to '+ca.meta.updated;
+ us.lights=keep.concat(ca.lights.filter(c=>!drop.has(c)));us.meta.ca=ca.meta.updated}
+
 /* ---------- start ---------- */
 function frame(ms){const t=ms/1000,dt=Math.min(.1,t-last);last=t;if(E){if(view=='map')chart(t);else{sail(dt);deck(t)}if(sel)strip(t)}requestAnimationFrame(frame)}
 (async()=>{const get=f=>fetch('data/'+f).then(r=>{if(!r.ok)throw Error(f);return r.json()});
- try{const[s,a,b]=await Promise.all([get('shore.json'),get('lights.json'),get('1931.json')]);photos=await get('photos.json').catch(()=>({}));
+ try{const[s,a,b,ca]=await Promise.all([get('shore.json'),get('lights.json'),get('1931.json'),get('canada.json').catch(()=>null)]);if(ca)join(a,ca);photos=await get('photos.json').catch(()=>({}));
   const un=p=>{let x=0,y=0;const o=[];for(let i=0;i<p.length;i+=2){x+=p[i];y+=p[i+1];o.push([x/s.scale,y/s.scale])}return o};
   shore={lakes:s.lakes.map(un),islands:s.islands.map(un)};for(const p of[...shore.lakes,...shore.islands])p.forEach((q,i)=>{const n=p[(i+1)%p.length];segs.push([q[0],q[1],n[0],n[1]])});
   eras=[prep(a),prep(b)];menu();setEra(0,false);const v=store.get('gl-list');if(v){load(v.name,v.text,false);setEra(0,false);const r=$('map').getBoundingClientRect();home(r.width,r.height)}
