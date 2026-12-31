@@ -1,0 +1,18 @@
+[
+ {
+  "id": "straits-1932",
+  "label": "1932 Straits chart",
+  "title": "Straits of Mackinac, from Presque Isle to Charlevoix. U.S. Lake Survey chart 6, issued December 1932, lights corrected to November 1933",
+  "url": "https://historicalcharts.noaa.gov/",
+  "box": [
+   -85.2765,
+   50.933609,
+   -83.3815,
+   52.035963
+  ],
+  "grid": [
+   5,
+   3
+  ]
+ }
+]

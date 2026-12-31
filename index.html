@@ -33,6 +33,9 @@ h1{font:400 23px/1.1 'Libre Caslon Text',Georgia,serif;margin:0 auto 0 0}
  <label class="chk"><input type="checkbox" id="buoys" checked>Buoys</label>
  <label class="chk"><input type="checkbox" id="names" checked>Names</label>
  <label class="chk" id="darkl"><input type="checkbox" id="dark" checked>Unlit lighthouses</label>
+ <label class="chk" id="oldl" hidden><input type="checkbox" id="old"><span id="oldn">Old chart</span></label>
+ <label class="chk"><input type="checkbox" id="fog">Fog</label>
+ <button id="snd" aria-pressed="true" hidden>Sound on</button>
  <button id="more">Lists</button>
 </header>
 <style>
@@ -47,6 +50,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 #hits{background:#18161a;border:1px solid var(--line);border-radius:6px;margin-top:4px}
 #hits button{display:block;width:100%;text-align:left;border:0;background:none}#hits button:hover{background:#322e36}
 #note{position:absolute;left:12px;bottom:12px;max-width:min(430px,calc(100% - 24px));font-size:13px;color:var(--dim);background:#0e131acc;padding:4px 8px;border-radius:4px;margin:0;pointer-events:none}
+#oldbox{position:absolute;right:12px;bottom:12px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 12px;font-size:13px;max-width:min(330px,calc(100% - 24px))}
+#oldbox label{display:flex;align-items:center;gap:10px;min-height:44px}#oldbox input{flex:1;accent-color:var(--mag);min-height:44px}#oldbox p{margin:0 0 6px;color:var(--dim)}
+@media(max-width:700px){#oldbox:not([hidden])~#note{display:none}}
 #helm{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;background:var(--panel);border-top:1px solid var(--line)}
 #read{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--dim)}
 @media(max-width:700px){#mini{width:130px;height:104px;inset:8px 8px auto auto}#helm{padding:8px;gap:6px}#read{margin:0;width:100%}#voy{flex:1 1 60%}}
@@ -55,6 +61,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
  <div id="mapwrap"><canvas id="map" tabindex="0" role="application" aria-label="Night chart of the Great Lakes. Drag to pan, scroll to zoom, click a light for details."></canvas>
   <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>
   <div id="find"><input id="q" type="search" placeholder="Find a light" aria-label="Find a light" autocomplete="off"><div id="hits" hidden></div></div>
+  <div id="oldbox" hidden><label>Chart brightness<input type="range" id="bri" min="15" max="100" value="60"></label><p id="oldt"></p></div>
   <p id="note">Loading the light list…</p></div>
  <div id="deckwrap" hidden><canvas id="deck" tabindex="0" role="application" aria-label="View from the ship. Drag or use the left and right arrow keys to look around."></canvas>
   <canvas id="mini" aria-label="Ship position" role="img"></canvas>
@@ -71,7 +78,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
  #card h2,#lists h2{font:400 22px/1.15 'Libre Caslon Text',Georgia,serif;margin:0 48px 8px 0}
  .x{position:absolute;right:8px;top:8px;width:44px;padding:0;border:0;background:none;font-size:20px}
  #card p{margin:8px 0}#card dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:12px 0}dt{color:var(--dim)}dd{margin:0}
- #strip{position:static;width:100%;height:46px;border-radius:4px;background:#07090c}
+ #strip,#fstrip{position:static;width:100%;height:46px;border-radius:4px;background:#07090c}#fstrip{height:34px}
  #card img{width:100%;border-radius:4px;display:block}
  .small{font-size:13px;color:var(--dim)}.act{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
  .flag{color:var(--mag);font-weight:600}
@@ -89,12 +96,12 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
   <div class="act"><button id="lgo">Show this list</button><button id="lex">Fill in an example</button></div><p id="lmsg" role="status"></p>
   <p class="small">Older wording such as “F. R.”, “Flashing white every 10 sec.” and “Alt. Fl. W. and R.” is understood. A loaded list stays in this browser only.</p>
   <h2>Steady lights</h2><label class="chk"><input type="checkbox" id="still">Show every light without flashing</label>
-  <h2>About the data</h2><p class="small">United States: U.S. Coast Guard Light List, District 9.</p><p class="small">Canada: Contains information published by the Canadian Coast Guard and Department of Fisheries and Oceans licensed under the <a href="https://www.canada.ca/en/canadian-coast-guard/corporate/publications/open-information-licence.html" style="color:inherit">Canadian Coast Guard Open Information Licence</a>. This Information is available in its original format for free download on the Canadian Coast Guard website and the Monthly Edition of the Notices to Mariners (NOTMAR) website.</p><p class="small">1931: U.S. Lighthouse Service, scanned by the Great Lakes Lighthouse Keepers Association.</p><p class="small">Neither Coast Guard produced or endorses this map. Heights and ranges from the Canadian list were converted to feet and statute miles. Not for navigation.</p></aside>
+  <h2>About the data</h2><p class="small">United States: U.S. Coast Guard Light List, District 9.</p><p class="small">Canada: Contains information published by the Canadian Coast Guard and Department of Fisheries and Oceans licensed under the <a href="https://www.canada.ca/en/canadian-coast-guard/corporate/publications/open-information-licence.html" style="color:inherit">Canadian Coast Guard Open Information Licence</a>. This Information is available in its original format for free download on the Canadian Coast Guard website and the Monthly Edition of the Notices to Mariners (NOTMAR) website.</p><p class="small">1931: U.S. Lighthouse Service, scanned by the Great Lakes Lighthouse Keepers Association.</p><p class="small">1932 Straits of Mackinac chart: U.S. Lake Survey, from NOAA’s <a href="https://historicalcharts.noaa.gov/" style="color:inherit">Historical Map and Chart Collection</a>.</p><p class="small">Fog signals: timings come from the light lists. The sounds are computer imitations, not recordings, and the distance each one carries is our estimate. Real fog plays tricks with sound.</p><p class="small">Neither Coast Guard produced or endorses this map. Heights and ranges from the Canadian list were converted to feet and statute miles. Not for navigation.</p></aside>
 </main></div>
 <script>
 {
 const $=i=>document.getElementById(i),R=Math.PI/180,NM=60,esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const RGB={W:'255,244,214',R:'255,70,58',G:'60,232,140',Y:'255,196,60'},CN={W:'white',R:'red',G:'green',Y:'yellow'};
+const RGB={K:'8,10,14',W:'255,244,214',R:'255,70,58',G:'60,232,140',Y:'255,196,60'},CN={W:'white',R:'red',G:'green',Y:'yellow'};
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 
 /* ---------- light characteristics: "Fl (2)W 20s", "Oc R 4s", also old wording ---------- */
@@ -150,6 +157,55 @@ const LOD=[0,.0012,.005];
 function thin(p,e){if(!e)return p;const o=[p[0]];for(const q of p){const l=o[o.length-1];if(Math.abs(q[0]-l[0])+Math.abs(q[1]-l[1])>e)o.push(q)}return o.length>3?o:null}
 function levels(ps){return LOD.map(e=>ps.map(p=>thin(p,e)).filter(Boolean).map(p=>{let a=999,b=-999,c=999,d=-999;for(const q of p){a=Math.min(a,q[0]);b=Math.max(b,q[0]);c=Math.min(c,q[1]);d=Math.max(d,q[1])}p.box=[a,b,c,d];return p}))}
 
+/* ---------- fog signals: "diaphone 2 2 2 24" = blast 2 s, silent 2 s, blast 2 s, silent 24 s. A bell stroke is a blast of 0 ---------- */
+const HEAR={diaphone:7,siren:5,steam:5,chime:5,whistle:4,tyfon:4,esiren:3,oscillator:3,nautophone:3,horn:2,whistlebuoy:1.5,bell:1.2,hand:1,bellbuoy:.8,gongbuoy:.8}; // nautical miles, our estimate
+const KIND={diaphone:'diaphone',siren:'air siren',steam:'steam whistle',chime:'chime whistle',whistle:'air whistle',tyfon:'tyfon',esiren:'electric siren',oscillator:'oscillator',nautophone:'nautophone',horn:'horn',whistlebuoy:'whistle buoy',bell:'bell',hand:'hand horn',bellbuoy:'bell buoy',gongbuoy:'gong buoy'};
+const rnd=(i,j)=>{const v=Math.sin(i*12.9898+j*78.233)*43758.5453;return v-Math.floor(v)};
+function signal(L){if(L.sg!==undefined)return L.sg;let k='',q=[],n=L.note||'';
+ if(L.fs){[k,...q]=L.fs.split(' ');q=q.map(Number)}
+ else if(!L.dark&&/horn/i.test(n)){const a=[...n.matchAll(/([\d.]+)\s*s\s*(bl|si)\b/gi)].map(m=>+m[1]),c=[...n.matchAll(/(?:blast|sil\.)\s*([\d.]+)\s*s\b/gi)].map(m=>+m[1]),P=+(n.match(/blasts?\s+ev(?:ery)?\s*([\d.]+)\s*s/i)||[])[1]||0;q=a.length?a:c.length?c:P?[2]:[];if(q.length%2)q.push(Math.max(1,(P||30)-q.reduce((x,y)=>x+y,0)));k=q.length?'horn':''}
+ else if(L.b){const m=(L.name+' '+n).match(/\b(bell|gong|whistle)\b/i);if(m)k=m[1].toLowerCase()+'buoy'}
+ if(!k)return L.sg=null;const inch=+(k.match(/\d+/)||[])[0]||0;k=k.replace(/\d+/,'');
+ if(k=='hand')q=[3,2,3,12];
+ if(/buoy/.test(k)){q=[];for(let i=0;i<14;i++)k=='whistlebuoy'?q.push(1+rnd(L.id,i),2.5+3*rnd(L.id,i+50)):q.push(0,.7+3.2*rnd(L.id,i))} // the waves decide
+ const P=q.reduce((a,b)=>a+b,0);return L.sg={k,inch,q,P,ph:(L.id*3.7)%P,hear:HEAR[k]||2}}
+/* 0..1, is it sounding at time t */
+function blast(S,t){let u=(((t+S.ph)%S.P)+S.P)%S.P;for(let i=0;i<S.q.length;i+=2){const d=S.q[i]||.9;if(u<d)return 1;u-=S.q[i]+S.q[i+1];if(u<0)return 0}return 0}
+/* sound waves leaving the light while it sounds */
+function rings(g,x,y,S,t,half){for(let i=0;i<4;i++){const w=t%.8+i*.8;if(!blast(S,t-w))continue;g.strokeStyle=`rgba(241,237,228,${.75*(1-w/3.2)})`;g.lineWidth=1.6;g.beginPath();half?g.arc(x,y,10+w*20,Math.PI,2*Math.PI):g.arc(x,y,12+w*18,0,7);g.stroke()}}
+let ac=null,out=null,noise=null,quiet=false,play=null,ears=[];const bus=new Map();
+function wake(){if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();const c=ac.createDynamicsCompressor();out=ac.createGain();out.gain.value=.8;out.connect(c);c.connect(ac.destination);noise=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}if(ac.state!='running')ac.resume()}
+function voice(S,b,t,d){const end=t+d,k=S.k,env=(g,v,a,r)=>{g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.setValueAtTime(v,Math.max(t+a,end-r));g.gain.linearRampToValueAtTime(0,end+.03)};
+ const G=(to=b)=>{const g=ac.createGain();g.connect(to);return g},F=(type,f,q,to)=>{const n=ac.createBiquadFilter();n.type=type;n.frequency.value=f;n.Q.value=q;n.connect(to);return n};
+ const O=(type,f,v,to,bend)=>{const o=ac.createOscillator(),g=G(to);o.type=type;g.gain.value=v;o.connect(g);o.frequency.setValueAtTime(f,t);if(bend)bend(o.frequency,f);o.start(t);o.stop(end+.1);return o};
+ if(/bell|gong/.test(k)){const f=k=='gongbuoy'?196:k=='bellbuoy'?640:430;[[.5,.35,3.6],[1,.5,2.8],[1.19,.3,2.2],[1.5,.18,1.8],[2,.3,1.4],[2.74,.16,.8],[4.1,.1,.4]].forEach(([m,v,l])=>{const o=ac.createOscillator(),g=G();l*=k=='bell'?1.2:.8;o.frequency.value=f*m;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*.5,t+.004);g.gain.exponentialRampToValueAtTime(.0005,t+l);o.connect(g);o.start(t);o.stop(t+l+.05)});return}
+ const e=G();
+ if(k=='diaphone'){env(e,.75,.07,.05);const lp=F('lowpass',950,.8,e),grunt=(p,f)=>{const a=Math.max(t+.1,end-.38);p.setValueAtTime(f*.94,t);p.linearRampToValueAtTime(f,t+.12);p.setValueAtTime(f,a);p.exponentialRampToValueAtTime(f*.6,a+.1)};O('sawtooth',180,.42,lp,grunt);O('sawtooth',181.7,.36,lp,grunt);O('square',90,.2,lp,grunt);O('sawtooth',361,.12,lp,grunt)}
+ else if(/siren/.test(k)){env(e,.6,.25,.3);const el=k=='esiren',lp=F('lowpass',el?2200:1500,1,e),up=(p,f)=>{const u=Math.min(1.1,d*.4),z=Math.min(.7,d*.25);p.setValueAtTime(f*.35,t);p.exponentialRampToValueAtTime(f,t+u);p.setValueAtTime(f,end-z);p.exponentialRampToValueAtTime(f*.6,end+.05)};const f=el?520:S.inch?470:390;O('sawtooth',f,.4,lp,up);O('square',f*1.004,.16,lp,up);O('triangle',f*2,.14,lp,up)}
+ else if(/steam|chime|whistle/.test(k)){env(e,.6,.12,.18);const bu=k=='whistlebuoy',f=bu?430:Math.min(620,3100/(S.inch||10)),up=(p,v)=>{p.setValueAtTime(v*.86,t);p.exponentialRampToValueAtTime(v,t+.16);p.setValueAtTime(v,Math.max(t+.17,end-.15));p.exponentialRampToValueAtTime(v*.88,end)};for(const m of k=='chime'?[1,1.26,1.5]:[1]){const v=k=='chime'?.5:1;O('triangle',f*m,.5*v,e,up);O('sine',f*m*2,.17*v,e,up);O('sine',f*m*3.01,.09*v,e,up)}const n=ac.createBufferSource(),ng=G(F('bandpass',f*2.5,.8,e));n.buffer=noise;n.loop=true;ng.gain.value=k=='steam'||k=='chime'?.3:.14;n.connect(ng);n.start(t);n.stop(end+.1)}
+ else if(k=='tyfon'){env(e,.6,.06,.12);const lp=F('lowpass',1500,1,e);O('sawtooth',220,.5,lp);O('sawtooth',221,.35,lp)}
+ else if(k=='hand'){env(e,.5,.12,.2);const bp=F('bandpass',800,1.1,e),w=(p,f)=>{p.setValueAtTime(f*.9,t);p.linearRampToValueAtTime(f,t+.25);p.linearRampToValueAtTime(f*.96,end)};O('sawtooth',245,.9,bp,w);O('sawtooth',248,.5,bp,w)}
+ else{const f={nautophone:300,oscillator:525}[k]||390;env(e,.6,.03,.05);O('sine',f,.55,e);O('sine',f*2,k=='horn'?.1:.26,e);O('sine',f*3,k=='horn'?.05:.18,e)}}
+/* keep a short stretch of the coming seconds scheduled, so blasts start on time. Sound takes over 5 seconds to cover a mile */
+function sound(t){const on=new Map();if(!quiet&&!document.hidden){if(play&&play===sel)on.set(play,[.9,0,0,9000]);else if($('fog').checked&&view=='deck')for(const h of ears.slice(0,8))if(h.S.k!='hand')on.set(h.L,[.05+.85*Math.pow(1-h.d/h.S.hear,1.5),h.pan,h.lag,400+6000*Math.exp(-h.d*.75)])}
+ if(!ac)return;const T=ac.currentTime;
+ for(const[L,b]of bus)if(!on.has(L)){b.g.gain.setTargetAtTime(0,T,.12);const g=b.g;setTimeout(()=>g.disconnect(),900);bus.delete(L)}
+ if(ac.state!='running')return;
+ for(const[L,[v,pan,lag,cut]]of on){const S=signal(L);let b=bus.get(L);if(!b){b={g:ac.createGain(),f:ac.createBiquadFilter(),p:ac.createStereoPanner?.(),last:t-lag-.01};b.g.gain.value=0;b.f.type='lowpass';b.f.connect(b.g);if(b.p){b.g.connect(b.p);b.p.connect(out)}else b.g.connect(out);bus.set(L,b)}
+  b.g.gain.setTargetAtTime(v,T,.1);b.f.frequency.setTargetAtTime(cut,T,.1);b.p?.pan.setTargetAtTime(pan,T,.1);
+  const to=t-lag+.5;let s=Math.floor((b.last+S.ph)/S.P)*S.P-S.ph;for(;s<=to;)for(let i=0;i<S.q.length;i+=2){if(s>b.last&&s<=to){voice(S,b.f,T+Math.max(.01,s+lag-t),S.q[i]);b.last=s}s+=S.q[i]+S.q[i+1]}}}
+/* what can be heard from the ship, nearest first */
+function listen(yaw){ears=[];for(const L of lights()){const S=signal(L);if(!S)continue;const[d,b]=vec(L.x,L.y);if(d<S.hear)ears.push({L,S,d,b,lag:d*5.4,pan:Math.sin((b-yaw)*R)*.9})}ears.sort((a,b)=>a.d-b.d)}
+
+/* ---------- old charts laid over the map. Each is cut into tiles, with one small copy for the wide view ---------- */
+let charts=[];const pics={};
+const pic=u=>{let p=pics[u];if(!p){p=pics[u]=new Image();p.src='charts/'+u}return p.complete&&p.naturalWidth?p:null};
+const covered=(x,m)=>$('old').checked&&charts.some(c=>x>c.box[0]&&x<c.box[2]&&m>c.box[1]&&m<c.box[3]);
+function oldcharts(g,W,H){if(!$('old').checked)return;const X=x=>Math.round((x-cam.x)*cam.z+W/2),Y=m=>Math.round(H/2-(m-cam.y)*cam.z),fine=cam.z*Math.min(devicePixelRatio||1,2)>1000;g.imageSmoothingQuality='high';
+ for(const c of charts){const[a,b,d,e]=c.box,[nx,ny]=c.grid;if(X(d)<0||X(a)>W||Y(b)<0||Y(e)>H)continue;const all=pic(c.id+'/all.webp');if(all){g.fillStyle='#0b0e13';g.fillRect(X(a)+3,Y(e)+3,X(d)-X(a)-6,Y(b)-Y(e)-6)}g.globalAlpha=$('bri').value/100;
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const x=X(a+(d-a)*i/nx),x2=X(a+(d-a)*(i+1)/nx),y=Y(e-(e-b)*j/ny),y2=Y(e-(e-b)*(j+1)/ny);if(x2<0||x>W||y2<0||y>H)continue;const p=fine&&pic(`${c.id}/${j}-${i}.webp`);if(p)g.drawImage(p,x,y,x2-x,y2-y);else if(all)g.drawImage(all,all.width*i/nx,all.height*j/ny,all.width/nx,all.height/ny,x,y,x2-x,y2-y)}
+  g.globalAlpha=1}}
+
 /* ---------- chart ---------- */
 function drawMap(g,W,H,cx,cy,z,mini){
  g.fillStyle='#211f22';g.fillRect(0,0,W,H);
@@ -164,15 +220,18 @@ function chart(t){
  const[g,W,H]=fit($('map'));if(!W)return;
  if(!cam.z)home(W,H);
  const[X,Y]=drawMap(g,W,H,cam.x,cam.y,cam.z);
+ oldcharts(g,W,H);
  g.textAlign='center';g.fillStyle='#74808d';
  const fs=Math.max(14,Math.min(26,cam.z/3.4));g.font=`italic ${fs}px 'Libre Caslon Text',serif`;if(cam.z<900)for(const[n,x,y]of WATER)g.fillText(n,X(x),Y(y));
- if(cam.z>110){g.font="500 13px 'Libre Franklin',sans-serif";for(const[n,x,y]of TOWN){if(cam.z<700&&/Mackin|Ignace|Cheboy/.test(n)&&n!='Mackinaw City')continue;const a=X(x),b=Y(y);if(a<-90||a>W+90||b<0||b>H)continue;g.fillStyle='#aaa39b';g.fillText(n,a,b+16);g.fillRect(a-1.5,b-1.5,3,3)}}
+ if(cam.z>110){g.font="500 13px 'Libre Franklin',sans-serif";for(const[n,x,y]of TOWN){if(cam.z<700&&/Mackin|Ignace|Cheboy/.test(n)&&n!='Mackinaw City')continue;const a=X(x),b=Y(y);if(a<-90||a>W+90||b<0||b>H||covered(x,my(y)))continue;g.fillStyle='#aaa39b';g.fillText(n,a,b+16);g.fillRect(a-1.5,b-1.5,3,3)}}
  if(hasBridge()&&cam.z>500){const b=MACBRIDGE;g.strokeStyle='#a39c94';g.lineWidth=1.5;g.beginPath();g.moveTo(X(b.s[0]),Y(b.s[1]));g.lineTo(X(b.n[0]),Y(b.n[1]));g.stroke();if(cam.z>900){g.fillStyle='#aaa39b';g.textAlign='left';g.font="500 13px 'Libre Franklin',sans-serif";g.fillText('Mackinac Bridge',X(-84.7225),Y(45.829))}}
  hot=[];const lab=[],big=cam.z>420;
  for(const L of lights()){const x=X(L.x),y=Y(L.y);if(x<-40||y<-40||x>W+40||y>H+40)continue;
   if(L.b&&cam.z<260)continue;
   if(L.dark&&cam.z<60&&L!==sel)continue;
   if(L.dark){const s=big?4:cam.z>90?3:2;g.strokeStyle=L===sel?'#fff':'#a39c94';g.lineWidth=1.3;g.strokeRect(x-s,y-s,2*s,2*s);hot.push([x,y,L]);if(L===sel){g.strokeStyle='#e667ab';g.lineWidth=2;g.beginPath();g.arc(x,y,14,0,7);g.stroke()}if($('names').checked&&(L===sel||cam.z>500))lab.push([L===sel?99:.5,x,y,L]);continue}
+  if($('old').checked&&covered(L.x,my(L.y))){g.globalAlpha=Math.min(.8,$('bri').value/90);g.drawImage(halo('K'),x-26,y-26,52,52);g.globalAlpha=1}
+  if((L===sel||$('fog').checked&&(cam.z>150||!L.b))&&signal(L)&&(L===sel||L.sg.k!='hand'))rings(g,x,y,L.sg,t);
   const[c,a]=glow(L,t),r=(L.b?9:9+(L.nom?L.nom*.8:L.r||6)*.75)*(cam.z<90?.72:big?1.25:1)*(cam.z<300&&/ Range /.test(L.name)?.5:1);
   g.fillStyle=`rgba(${RGB[c]},.55)`;g.beginPath();g.arc(x,y,L.b?1.1:1.5,0,7);g.fill();
   if(L.ok===0){g.strokeStyle='#e667ab';g.setLineDash([3,3]);g.lineWidth=1;g.beginPath();g.arc(x,y,10,0,7);g.stroke();g.setLineDash([])}
@@ -251,33 +310,35 @@ function deck(t){
  const[g,W,H]=fit($('deck'));if(!W||!E)return;scan(t);
  const hz=Math.round((H-$('helm').offsetHeight)*.6),f=W<600?fov*.72:fov,pd=W/f,yaw=(ship.h+ship.look+720)%360;
  const X=b=>W/2+(((b-yaw+540)%360)-180)*pd;
- let q=g.createLinearGradient(0,0,0,hz);q.addColorStop(0,'#05070b');q.addColorStop(.7,'#0b1119');q.addColorStop(1,'#1a2029');g.fillStyle=q;g.fillRect(0,0,W,hz);
- for(let i=0;i<420;i++){const b=(i*137.508)%360,al=3+((i*61.7)%57),x=X(b),y=hz-al*pd;if(x<0||x>W||y<0)continue;g.fillStyle=`rgba(230,232,240,${.2+((i*29)%60)/100})`;const s=i%23==0?2.4:1.5;g.fillRect(x,y,s,s)}
- q=g.createLinearGradient(0,hz,0,H);q.addColorStop(0,'#141a22');q.addColorStop(.25,'#0a0e14');q.addColorStop(1,'#040609');g.fillStyle=q;g.fillRect(0,hz,W,H-hz);
+ let q=g.createLinearGradient(0,0,0,hz);const fog=$('fog').checked;q.addColorStop(0,fog?'#14181d':'#05070b');q.addColorStop(.7,fog?'#1f242a':'#0b1119');q.addColorStop(1,fog?'#2b3037':'#1a2029');g.fillStyle=q;g.fillRect(0,0,W,hz);
+ if(!fog)for(let i=0;i<420;i++){const b=(i*137.508)%360,al=3+((i*61.7)%57),x=X(b),y=hz-al*pd;if(x<0||x>W||y<0)continue;g.fillStyle=`rgba(230,232,240,${.2+((i*29)%60)/100})`;const s=i%23==0?2.4:1.5;g.fillRect(x,y,s,s)}
+ q=g.createLinearGradient(0,hz,0,H);q.addColorStop(0,fog?'#262b31':'#141a22');q.addColorStop(.25,'#0a0e14');q.addColorStop(1,'#040609');g.fillStyle=q;g.fillRect(0,hz,W,H-hz);
  // height above (or, up close, below) the sea horizon in pixels, for something h feet above the water d miles off,
  // with the ship's eye height, the earth's curve and normal refraction. Land is drawn as 70 ft of trees at the same scale
  const top=(h,d)=>(h-((d-1.17*Math.sqrt(ship.eye))/1.17)**2)/(Math.max(d,.008)*6076)/R*pd,foot=d=>Math.max(0,-top(0,Math.min(d,1.17*Math.sqrt(ship.eye))));
- for(const[d,s]of near.segs){const a=X((Math.atan2(s[0],s[1])/R+360)%360),b=X((Math.atan2(s[2],s[3])/R+360)%360);if((a<-60&&b<-60)||(a>W+60&&b>W+60)||Math.abs(a-b)>W)continue;
-  const da=Math.hypot(s[0],s[1]),db=Math.hypot(s[2],s[3]),ha=top(s[4],da),hb=top(s[5],db);if(ha+hb+foot(da)+foot(db)<.3)continue;const v=Math.min(1,d/12);g.fillStyle=`rgb(${7+v*14|0},${8+v*17|0},${11+v*22|0})`;const e=a<b?1:-1;g.beginPath();g.moveTo(a-e,hz+1+foot(da));g.lineTo(a-e,hz-ha-.6);g.lineTo(b+e,hz-hb-.6);g.lineTo(b+e,hz+1+foot(db));g.fill()}
- if(hasBridge()&&!near.hid.has(MIDSPAN))bridge(g,X,top,hz,pd,t,foot);
+ const thru=d=>fog?Math.exp(-2.6*d/.5):1; // thick fog: half a mile of visibility
+ for(const[d,s]of near.segs){const th=thru(d);if(th<.02)continue;const a=X((Math.atan2(s[0],s[1])/R+360)%360),b=X((Math.atan2(s[2],s[3])/R+360)%360);if((a<-60&&b<-60)||(a>W+60&&b>W+60)||Math.abs(a-b)>W)continue;
+  const da=Math.hypot(s[0],s[1]),db=Math.hypot(s[2],s[3]),ha=top(s[4],da),hb=top(s[5],db);if(ha+hb+foot(da)+foot(db)<.3)continue;const v=Math.min(1,d/12);g.fillStyle=`rgba(${7+v*14|0},${8+v*17|0},${11+v*22|0},${th})`;const e=a<b?1:-1;g.beginPath();g.moveTo(a-e,hz+1+foot(da));g.lineTo(a-e,hz-ha-.6);g.lineTo(b+e,hz-hb-.6);g.lineTo(b+e,hz+1+foot(db));g.fill()}
+ if(hasBridge()&&!near.hid.has(MIDSPAN)&&(!fog||vec(-84.728,45.8156)[0]<.8))bridge(g,X,top,hz,pd,t,foot);
  rangehouse(g,X,top,hz,pd);
  dhot=[];const lab=[];
  for(const L of lights()){const[d,b]=vec(L.x,L.y);if(d>30||near.hid.has(L)||d<.004||L.arc&&Math.abs((b-L.arc[0]+540)%360-180)>L.arc[1])continue;const x=X(b);if(x<-80||x>W+80)continue;
   const h=L.h||(L.b?12:35),geo=1.17*(Math.sqrt(h)+Math.sqrt(ship.eye)),nom=L.nom||(L.r||(L.b?3:5))*.869; // Great Lakes ranges are statute miles
-  const lum=(nom/d)**2*Math.pow(.05,(d-nom)/10);if(lum<.35)continue;
+  const lum=(nom/d)**2*Math.pow(.05,fog?d/.5-nom/10:(d-nom)/10);if(lum<.35)continue;
   const[c,a]=glow(L,t);
-  if(d>geo){if(d<geo*1.45&&nom>9)star(g,c,x,hz,40,a*.22);continue}
-  const y=hz-top(h,d),r=Math.min(62,8+7*Math.log2(1+lum));
+  if(d>geo){if(!fog&&d<geo*1.45&&nom>9)star(g,c,x,hz,40,a*.22);continue}
+  const y=hz-top(h,d),r=Math.min(62,8+7*Math.log2(1+lum))*(fog?1.5:1);
   star(g,c,x,y,r,a*Math.min(1,.35+lum*.5));
   if(a>.02){const wl=hz+foot(d),len=Math.min(H-hz,30+r*3),k=RGB[c],w=g.createLinearGradient(0,wl,0,wl+len);w.addColorStop(0,`rgba(${k},${.4*a*Math.min(1,lum/3)})`);w.addColorStop(1,`rgba(${k},0)`);g.fillStyle=w;for(let i=0;i<9;i++){const wy=wl+3+len*(i/9)**1.4,ww=(2+i*.9)*(1+.4*Math.sin(t*1.7+i*2.1+L.id));g.fillRect(x-ww,wy,ww*2,1.2+i*.22)}}
   dhot.push([x,y,L]);lab.push([d,x,y,L]);
   if(L===sel){g.strokeStyle='#e667ab';g.lineWidth=2;g.beginPath();g.arc(x,y,16,0,7);g.stroke()}}
  if($('names').checked){lab.sort((a,b)=>(a[3]===sel?-99:a[3].b?50:0)+a[0]-((b[3]===sel?-99:b[3].b?50:0)+b[0]));const row=[];g.font="13px 'Libre Franklin',sans-serif";g.textAlign='center';let n=0;
   for(const[d,x,y,L]of lab){if(n>13)break;const s=`${short(L.name)}, ${d.toFixed(d<10?1:0)} nm`,w=g.measureText(s).width/2+8;let k=0;while(k<6&&(row[k]||[]).some(u=>Math.abs(u[0]-x)<u[1]+w))k++;if(k>5||x-w<0||x+w>W)continue;(row[k]??=[]).push([x,w]);n++;const ly=hz-58-k*22;g.strokeStyle='#ffffff26';g.lineWidth=1;g.beginPath();g.moveTo(x,ly+5);g.lineTo(x,Math.min(y,hz)-9);g.stroke();g.fillStyle='#c9c4ba';g.fillText(s,x,ly)}}
+ ears=[];if(fog){listen(yaw);let k=0;g.font="13px 'Libre Franklin',sans-serif";g.textAlign='center';for(const h of ears.slice(0,8)){if(h.S.k=='hand')continue;const x=X(h.b);if(x<20||x>W-20)continue;rings(g,x,hz,h.S,t-h.lag,true);if($('names').checked&&k<5){g.fillStyle=blast(h.S,t-h.lag)?'#fff':'#aeb3b8';const s=`${short(h.L.name)} ${KIND[h.S.k]}, ${h.d.toFixed(1)} nm`,w=g.measureText(s).width/2;g.fillText(s,Math.max(w+4,Math.min(W-w-4,x)),hz+24+20*k++)}}}
  bow(g,W,H,pd,t);
  // compass
  g.textAlign='center';g.font="500 13px 'Libre Franklin',sans-serif";const side=W>700?250:140;for(let b=0;b<360;b+=5){const x=X(b);if(x<8||x>W-side)continue;g.fillStyle='#8f97a1';g.fillRect(x,0,1,b%15?5:10);if(b%(pd<7?45:15)==0)g.fillText({0:'N',45:'NE',90:'E',135:'SE',180:'S',225:'SW',270:'W',315:'NW'}[b]||b+'°',x,25)}
- $('read').textContent=$('read').dataset.w||`Heading ${Math.round(ship.h)%360}°, looking ${Math.round(yaw)%360}°. ${dhot.length} light${dhot.length==1?'':'s'} in view${guide()}`;
+ $('read').textContent=$('read').dataset.w||`Heading ${Math.round(ship.h)%360}°, looking ${Math.round(yaw)%360}°. ${dhot.length} light${dhot.length==1?'':'s'} in view${guide()}${fog?'. '+(ears.some(h=>h.S.k!='hand')?ears.filter(h=>h.S.k!='hand').length+' fog signal'+(ears.filter(h=>h.S.k!='hand').length==1?'':'s')+' in earshot':'No fog signal in earshot'):''}`;
  const[m,w,h]=fit($('mini'));const z=w/.75,[mx,mY]=drawMap(m,w,h,ship.x,my(ship.y),z,true);
  for(const L of lights()){const x=mx(L.x),y=mY(L.y);if(x<0||y<0||x>w||y>h)continue;const[c,a]=glow(L,t);star(m,c,x,y,L.b?5:9,.25+a*.75)}
  if(hasBridge()){m.strokeStyle='#a39c94';m.beginPath();m.moveTo(mx(MACBRIDGE.s[0]),mY(MACBRIDGE.s[1]));m.lineTo(mx(MACBRIDGE.n[0]),mY(MACBRIDGE.n[1]));m.stroke()}
@@ -302,23 +363,31 @@ function more(L){const k=links[L.gl];if(!k)return'';const a=(u,t)=>/^https?:/.te
  if(k.groups)o+=`<p>Cared for by ${k.groups.map(g=>a(g[1],g[0])).join(' and ')}</p>`;
  if(k.terry)o+=`<p>${a(k.terry.endsWith('*')?'https://web.archive.org/web/*/terrypepper.com/lights/'+k.terry:'https://web.archive.org/web/2018/http://www.terrypepper.com/lights/'+k.terry,'Terry Pepper’s history of this light')} <span class="small">from his site Seeing the Light, saved by the Internet Archive</span></p>`;
  return o}
-function pick(L){sel=L;const c=$('card');$('lists').hidden=true;c.hidden=!L;if(!L)return;
+function pick(L){const S=L&&signal(L),keep=play&&S;sel=L;play=keep?L:null;const c=$('card');$('lists').hidden=true;c.hidden=!L;if(!L)return;
  const ph=photos[L.n]||photos[L.name],d=(v,p,n)=>{const a=Math.abs(v),m=(a%1*60).toFixed(1);return`${a|0}° ${m}′ ${v>0?p:n}`},ok=/^(https?:|images\/|\.\/)/;
  c.innerHTML=`<button class="x" id="cx" aria-label="Close">×</button><h2>${esc(L.name)}</h2>${L.aka?`<p class="small">GLLKA name: ${esc(L.aka)}</p>`:''}
  ${ph&&ok.test(ph.src)?`<img src="${esc(ph.src)}" alt="${esc(ph.caption||L.name)}"><p class="small">${esc(ph.caption)}</p>`:''}
  ${L.dark?'':'<canvas id="strip" role="img" aria-label="Light rhythm over 20 seconds"></canvas>'}<p>${esc(plain(L.k,L))}</p>
+ ${S?`<canvas id="fstrip" role="img" aria-label="Fog signal rhythm over 60 seconds"></canvas><p>Fog signal: ${L.fog?esc(L.fog[0].toLowerCase()+L.fog.slice(1).replace(': ',', ')):KIND[S.k]+(S.k=='horn'?`, ${S.q.length>2?S.q.length/2+' blasts':'one '+S.q[0]+'-second blast'} every ${+S.P.toFixed(1)} seconds`:'')}.</p><button id="chorn" aria-pressed="${!!keep}">${keep?'Stop the sound':'Hear the fog signal'}</button>`:L.fog?`<p>Fog signal: ${esc(L.fog)}.</p>`:''}
  <dl>${L.dark?'':`<dt>As listed</dt><dd>${esc(L.c||'Not given')}</dd>`}${L.h?`<dt>Height</dt><dd>${+L.h} ft above water</dd>`:''}${L.r?`<dt>Range</dt><dd>${+L.r} miles</dd>`:''}${L.cp?`<dt>Candlepower</dt><dd>${(+L.cp).toLocaleString('en-US')}</dd>`:''}${L.lit?`<dt>${L.page?'Established':'First lit'}</dt><dd>${+L.lit}</dd>`:''}${L.n?`<dt>${L.ca?'Canadian list no.':'Light List no.'}</dt><dd>${+L.n}${L.page?`, page ${+L.page}`:''}</dd>`:''}<dt>Position</dt><dd>${d(L.y,'N','S')}, ${d(L.x,'E','W')}</dd></dl>
- ${L.structure?`<p>${esc(L.structure)}</p>`:''}${L.fog?`<p>Fog signal: ${esc(L.fog)}.</p>`:''}${L.note?`<p>${esc(L.note)}</p>`:''}${L.posnote?`<p>${L.ok===0?'<span class="flag">Position to confirm.</span> ':''}${esc(L.posnote)}</p>`:''}
+ ${L.structure?`<p>${esc(L.structure)}</p>`:''}${L.note?`<p>${esc(L.note)}</p>`:''}${L.posnote?`<p>${L.ok===0?'<span class="flag">Position to confirm.</span> ':''}${esc(L.posnote)}</p>`:''}
  ${more(L)}<p class="small">Source: ${esc(L.src||E.meta.source||'loaded list')}</p>${ph?'':'<p class="small">No photo linked yet.</p>'}
  ${L.dark?'':`<div class="act"><button id="cgo">${view=='map'?'See it from the water':'Look at it'}</button></div>`}`;
  $('cx').onclick=()=>pick(null);
+ if(S)$('chorn').onclick=()=>{wake();const on=play!==L;play=on?L:null;if(on){quiet=false;snd();S.ph=((-.4-performance.now()/1000)%S.P+S.P)%S.P}$('chorn').textContent=on?'Stop the sound':'Hear the fog signal';$('chorn').setAttribute('aria-pressed',on)};
  if(!L.dark)$('cgo').onclick=()=>{if(view=='map'){ // find open water about 3 nm off
    let best=null;for(const r of[3,2,1.2,4.5]){for(let b=0;b<360&&!best;b+=20){const x=L.x+Math.sin(b*R)*r/NM/Math.cos(L.y*R),y=L.y+Math.cos(b*R)*r/NM;if(!afloat(x,y))continue;ship.x=x;ship.y=y;near.t=-9;scan(0);if(!near.hid.has(L))best=[x,y]}if(best)break}
    if(!best)return;[ship.x,ship.y]=best;ship.path=null;ship.on=false;$('go').textContent='Sail';$('voy').value=VOY.length-1;ship.h=vec(L.x,L.y)[1];ship.look=0;near.t=-9;show('deck');pick(L)}
   else ship.look=vec(L.x,L.y)[1]-ship.h}}
 function strip(t){const c=$('strip');if(!c||$('card').hidden)return;const[g,W,H]=fit(c);g.clearRect(0,0,W,H);for(let x=0;x<W;x+=2){const[k,a]=glow(sel,t-20+x/W*20);g.fillStyle=`rgba(${RGB[k]},${a})`;g.fillRect(x,H*.3,2,H*.4)}g.fillStyle='#e667ab';g.fillRect(W-2,0,2,H)}
 
+function fstrip(t){const c=$('fstrip');if(!c||$('card').hidden)return;const S=signal(sel),[g,W,H]=fit(c);g.clearRect(0,0,W,H);g.fillStyle='#3a373d';g.fillRect(0,H/2-.5,W,1);g.fillStyle='#f1ede4';for(let x=0;x<W;x++)if(blast(S,t-60+x/W*60))g.fillRect(x,H*.22,1.3,H*.56);g.fillStyle='#e667ab';g.fillRect(W-2,0,2,H)}
+
 /* ---------- controls ---------- */
+function snd(){const b=$('snd');b.hidden=!$('fog').checked;b.textContent=quiet?'Sound off':'Sound on';b.setAttribute('aria-pressed',!quiet)}
+$('snd').onclick=()=>{quiet=!quiet;if(!quiet)wake();snd()};
+$('fog').onchange=e=>{if(e.target.checked){quiet=false;wake()}snd()};
+$('old').onchange=e=>{const on=e.target.checked;$('oldbox').hidden=!on;if(!on||!charts[0])return;if(view!='map')show('map');const c=charts[0].box,r=$('map').getBoundingClientRect();if(!covered(cam.x,cam.y)||cam.z<200){cam.x=(c[0]+c[2])/2;cam.y=(c[1]+c[3])/2;cam.z=Math.min(r.width/(c[2]-c[0]),r.height/(c[3]-c[1]))*.98}};
 function show(v){view=v;$('mapwrap').hidden=v!='map';$('deckwrap').hidden=v=='map';$('vMap').setAttribute('aria-pressed',v=='map');$('vDeck').setAttribute('aria-pressed',v!='map');pick(null);$('lists').hidden=true;if(v=='map')flyTo(ship.x,ship.y,Math.max(cam.z,900))}
 $('vMap').onclick=()=>show('map');$('vDeck').onclick=()=>{if(view!='deck')show('deck')};
 function setEra(i,go=true){E=eras[i];sel=null;$('card').hidden=true;$('era').value=i;near.t=-9;const n=E.lights.filter(l=>!l.dark).length,nd=E.lights.length-n;$('darkl').hidden=!nd;
@@ -387,13 +456,14 @@ function ranges(E){const m={};E.ranges=[];for(const l of E.lights){if(l.b||l.dar
   for(const l of[f,q]){const w=(l.note||'').match(/Visible ([\d.]+)° each side of range/);if(w)l.arc=[b,+w[1]]}}}
 
 /* ---------- start ---------- */
-function frame(ms){const t=ms/1000,dt=Math.min(.1,t-last);last=t;if(E){if(view=='map')chart(t);else{sail(dt);deck(t)}if(sel)strip(t)}requestAnimationFrame(frame)}
+function frame(ms){const t=ms/1000,dt=Math.min(.1,t-last);last=t;if(E){if(view=='map')chart(t);else{sail(dt);deck(t)}if(sel){strip(t);fstrip(t)}sound(t)}requestAnimationFrame(frame)}
 (async()=>{const get=f=>fetch('data/'+f).then(r=>{if(!r.ok)throw Error(f);return r.json()});
+ get('charts.json').then(c=>{charts=c;if(!c.length)return;$('oldl').hidden=false;$('oldn').textContent=c.length>1?'Old charts':c[0].label;$('oldt').innerHTML=c.map(k=>`<a href="${esc(k.url)}" target="_blank" rel="noopener" style="color:inherit">${esc(k.title)}</a>`).join('<br>')}).catch(()=>{});
  try{const[s,a,b,ca]=await Promise.all([get('shore.json'),get('lights.json'),get('1931.json'),get('canada.json').catch(()=>null)]);if(ca)join(a,ca);const hs=await get('lighthouses.json').catch(()=>null);if(hs){houses(a,hs);houses(b,hs,true)}links=await get('links.json').catch(()=>({}));photos=await get('photos.json').catch(()=>({}));
   const un=p=>{let x=0,y=0;const o=[];for(let i=0;i<p.length;i+=2){x+=p[i];y+=p[i+1];o.push([x/s.scale,y/s.scale])}return o};
   shore={lakes:s.lakes.map(un),islands:s.islands.map(un)};shore.L=levels(shore.lakes);shore.I=levels(shore.islands);for(const p of[...shore.lakes,...shore.islands])p.forEach((q,i)=>{const n=p[(i+1)%p.length];segs.push([q[0],q[1],n[0],n[1]])});
   eras=[prep(a),prep(b)];eras.forEach(ranges);menu();setEra(0,false);const v=store.get('gl-list');if(v){load(v.name,v.text,false);setEra(0,false);const r=$('map').getBoundingClientRect();home(r.width,r.height)}
-  start(0);window.app={guide,cam,ship,show,setEra,pick,flyTo,start,parse,plain,eras,afloat,VOY,near};
+  start(0);window.app={signal,guide,cam,ship,show,setEra,pick,flyTo,start,parse,plain,eras,afloat,VOY,near};
  }catch(e){$('note').textContent='The light data did not load. Reload the page to try again.'}
  requestAnimationFrame(frame)})();
 }

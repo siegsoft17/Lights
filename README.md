@@ -38,6 +38,14 @@ Photos in a public repository are visible to everyone, so add only those GLLKA m
 
 `data/1931.json` holds lights transcribed from the 1931 Light List. In each row `x` is longitude, `y` latitude, `h` height in feet, `r` the miles seen, `cp` candlepower and `seq` the exact timing ("W6 24 R6 24" is white 6 seconds, dark 24, red 6, dark 24). `ok` is 0 when the position needs checking. Visitors can also open their own table with the *Lists* button.
 
+## Old charts
+
+`data/charts.json` lists scanned charts that can be laid over the map, and `charts/` holds their images, cut into tiles. The first is the 1932 Straits of Mackinac chart from https://historicalcharts.noaa.gov/. It was fitted to its own printed latitude and longitude lines. Across 17 lighthouses whose positions are known, it was typically off by about 50 m, and 176 m at most.
+
+## Fog signals
+
+In `data/1931.json`, `fog` is the description and `fs` the pattern: "diaphone 2 2 2 24" is a 2-second blast, 2 silent, a 2-second blast, 24 silent. A bell stroke is written as 0. Present-day horn patterns are read from the Coast Guards' own remarks, so they stay current. The sounds are made by the page itself, not recorded. How far each kind carries is an estimate, set by `HEAR` in `index.html`.
+
 ## Caretaker groups and Terry Pepper's histories
 
 `data/links.json` is kept by hand, keyed by the lighthouse's name in GLLKA's list:
@@ -66,4 +74,4 @@ NOAA's charts can be queried at https://encdirect.noaa.gov/arcgis/rest/services/
 
 ## Sources
 
-Lights: U.S. Coast Guard Light List and Canadian Coast Guard List of Lights. Shoreline: the Great Lakes polygon from the `glatos` project (Great Lakes Acoustic Telemetry Observation System, GPL-2), with NOAA electronic chart (ENC) outlines laid over it at Cheboygan, Mackinaw City, St. Ignace and Mackinac Island. Mackinac Bridge position: NOAA ENC. Not for navigation.
+Lights: U.S. Coast Guard Light List and Canadian Coast Guard List of Lights. Shoreline: the Great Lakes polygon from the `glatos` project (Great Lakes Acoustic Telemetry Observation System, GPL-2), with NOAA electronic chart (ENC) outlines laid over it at Cheboygan, Mackinaw City, St. Ignace and Mackinac Island. Mackinac Bridge position: NOAA ENC. 1932 chart: U.S. Lake Survey, from NOAA's Historical Map and Chart Collection. Not for navigation.
