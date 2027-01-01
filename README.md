@@ -44,7 +44,7 @@ Photos in a public repository are visible to everyone, so add only those GLLKA m
 
 The lesson steps are the `STEP` list in `index.html`, and the practice areas are `LAKES`.
 
-The narrated walkthrough is the `WALK` list (captions and lengths) and `SCENE` list (what moves) in `index.html`. Its recordings are `audio/walk-01.mp3` to `walk-16.mp3`, one per caption, made with the Kokoro text-to-speech model (Apache 2.0 license). If you change a caption, its recording must be made again. To use a person's voice, replace the files under the same names and update each length `s` in `WALK`.
+The narrated walkthrough is the `WALK` list (captions and lengths) and `SCENE` list (what moves) in `index.html`. Its recordings are `audio/walk-01.mp3` to `walk-16.mp3`, one per caption, made with the Kokoro text-to-speech model (Apache 2.0 license). It says "Ludington" wrongly by itself, so that word is given to it as sounds: lˈʌdɪŋtən. If you change a caption, its recording must be made again. To use a person's voice, replace the files under the same names and update each length `s` in `WALK`.
 
 ## Radar and racons
 
