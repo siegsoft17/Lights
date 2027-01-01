@@ -78,7 +78,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
  #card h2,#lists h2{font:400 22px/1.15 'Libre Caslon Text',Georgia,serif;margin:0 48px 8px 0}
  .x{position:absolute;right:8px;top:8px;width:44px;padding:0;border:0;background:none;font-size:20px}
  #card p{margin:8px 0}#card dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:12px 0}dt{color:var(--dim)}dd{margin:0}
- #strip,#fstrip{position:static;width:100%;height:46px;border-radius:4px;background:#07090c}#fstrip{height:34px}
+ #strip,#fstrip{position:static;width:100%;height:46px;border-radius:4px;background:#07090c}#fstrip{height:34px}#bpic{position:static;width:100%;height:200px;border-radius:4px}
  #card img{width:100%;border-radius:4px;display:block}
  .small{font-size:13px;color:var(--dim)}.act{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
  .flag{color:var(--mag);font-weight:600}
@@ -96,7 +96,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
   <div class="act"><button id="lgo">Show this list</button><button id="lex">Fill in an example</button></div><p id="lmsg" role="status"></p>
   <p class="small">Older wording such as “F. R.”, “Flashing white every 10 sec.” and “Alt. Fl. W. and R.” is understood. A loaded list stays in this browser only.</p>
   <h2>Steady lights</h2><label class="chk"><input type="checkbox" id="still">Show every light without flashing</label>
-  <h2>About the data</h2><p class="small">United States: U.S. Coast Guard Light List, District 9.</p><p class="small">Canada: Contains information published by the Canadian Coast Guard and Department of Fisheries and Oceans licensed under the <a href="https://www.canada.ca/en/canadian-coast-guard/corporate/publications/open-information-licence.html" style="color:inherit">Canadian Coast Guard Open Information Licence</a>. This Information is available in its original format for free download on the Canadian Coast Guard website and the Monthly Edition of the Notices to Mariners (NOTMAR) website.</p><p class="small">1931: U.S. Lighthouse Service, scanned by the Great Lakes Lighthouse Keepers Association.</p><p class="small">Old charts (all the lakes, 1929; northern Lake Michigan, 1931; Straits of Mackinac, 1932; western Lake Superior, 1935): U.S. Lake Survey, from NOAA’s <a href="https://historicalcharts.noaa.gov/" style="color:inherit">Historical Map and Chart Collection</a>.</p><p class="small">Fog signals: timings come from the light lists. The sounds are computer imitations. The diaphone is modeled on recordings of four real ones; the others, sirens included, are our best guess. The distance each one carries is an estimate. Real fog plays tricks with sound.</p><p class="small">Neither Coast Guard produced or endorses this map. Heights and ranges from the Canadian list were converted to feet and statute miles. Not for navigation.</p></aside>
+  <h2>About the data</h2><p class="small">United States: U.S. Coast Guard Light List, District 9.</p><p class="small">Canada: Contains information published by the Canadian Coast Guard and Department of Fisheries and Oceans licensed under the <a href="https://www.canada.ca/en/canadian-coast-guard/corporate/publications/open-information-licence.html" style="color:inherit">Canadian Coast Guard Open Information Licence</a>. This Information is available in its original format for free download on the Canadian Coast Guard website and the Monthly Edition of the Notices to Mariners (NOTMAR) website.</p><p class="small">1931: U.S. Lighthouse Service, scanned by the Great Lakes Lighthouse Keepers Association.</p><p class="small">Old charts (all the lakes, 1929; northern Lake Michigan, 1931; Straits of Mackinac, 1932; western Lake Superior, 1935): U.S. Lake Survey, from NOAA’s <a href="https://historicalcharts.noaa.gov/" style="color:inherit">Historical Map and Chart Collection</a>.</p><p class="small">1931 buoys: drawn from “Types of Buoys”, U.S. Lighthouse Service, March 1928, <a href="https://hdl.loc.gov/loc.pnp/ppmsca.50584" style="color:inherit">Library of Congress</a>. Colors are from the list. Each buoy’s card says how sure the match is.</p><p class="small">Fog signals: timings come from the light lists. The sounds are computer imitations. The diaphone is modeled on recordings of four real ones; the others, sirens included, are our best guess. The distance each one carries is an estimate. Real fog plays tricks with sound.</p><p class="small">Neither Coast Guard produced or endorses this map. Heights and ranges from the Canadian list were converted to feet and statute miles. Not for navigation.</p></aside>
 </main></div>
 <script>
 {
@@ -229,6 +229,53 @@ function oldcharts(g,W,H){if(!$('old').checked)return;const X=x=>Math.round((x-c
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const x=X(a+(d-a)*i/nx),x2=X(a+(d-a)*(i+1)/nx),y=Y(e-(e-b)*j/ny),y2=Y(e-(e-b)*(j+1)/ny);if(x2<0||x>W||y2<0||y>H)continue;const p=fine&&pic(`${c.id}/${j}-${i}.webp`);if(p)g.drawImage(p,x,y,x2-x,y2-y);else if(all)g.drawImage(all,all.width*i/nx,all.height*j/ny,all.width/nx,all.height/ny,x,y,x2-x,y2-y)}
   g.globalAlpha=1}}
 
+/* ---------- buoys, from the Lighthouse Service drawing "Types of Buoys", March 1928. All sizes in feet, measured up from the water ----------
+ f light; w hull width; t hull top; T tower [bottom, half width, top, half width]; G flared screen [bottom, half width, top, half width]; D daymark [bottom, top]; C cage [bottom, half width, widest at, half width, top] */
+const BUOY={
+ '9-32B':{f:16,w:9.2,t:2.1,T:[2.6,2.1,13.6,1.05],G:[10.7,1.3,14.5,2.4],D:[8.8,10.4],bell:[3,7.5],lens:.75,pk:2.9,say:'type 9-32B, light 16 ft 0 in up'},
+ '8-20':{f:12,w:8,t:1.2,T:[1.7,2.1,11,1],G:[8.3,1.1,11.4,1.7],D:[6.9,8.3],lens:.5,pk:2.7,say:'type 8-20, light 12 ft 0 in up'},
+ '7-18':{f:11.2,w:7.2,t:1.1,T:[1.5,2,9.8,1],G:[7.8,1.2,10.3,2.6],D:[6,7.3],lens:.5,pk:2.4,say:'type 7-18, light 11 ft 2 in up'},
+ '5-15':{f:8.4,w:5.5,t:.9,T:[1.2,1.9,7.6,.75],G:[6.8,.8,7.8,1.4],lens:.4,pk:2,say:'type 5-15, light 8 ft 5 in up'},
+ 'B-600-V':{f:10.2,w:8,t:1.5,T:[1.5,2.4,6.5,1.05],cone:1,C:[6.5,1.05,9.4,1.9,12.6],lens:.5,pk:3.2,say:'type B-600-V, light 10 ft 2 in up'},
+ GW:{f:13.8,w:6,t:1.7,dome:2.7,T:[2.7,1.3,12.6,.5],C:[8.3,.8,12.5,1.8,16.4],lens:.5,pipe:1,say:'gas and whistling buoy, light 13 ft 9 in up'},
+ oil:{f:11.1,w:6.9,t:2,dome:3.8,T:[3.8,1.1,10.2,.5],C:[8,.8,10,1.7,13.6],lens:.5,say:'oil gas buoy, light about 11 ft up'},
+ spar:{f:13,w:2.6,t:1,spar:12.1,lens:.5},cyl:{f:9.5,w:3.6,t:4.5,dome:4.9,T:[4.8,1,8.8,.6],lens:.5},
+ float:{f:8,w:7,t:.9,T:[.9,2.2,7.2,.9],G:[3.4,1.6,6.2,1.2],lens:.4},sparfloat:{f:5,w:5,t:.7,T:[.7,1,4.3,.5],lens:.35,pole:1}};
+BUOY['8-20B']={...BUOY['8-20'],bell:[2,4.8],say:'type 8-20B, light 12 ft 0 in up'};BUOY['7-18B']={...BUOY['7-18'],bell:[1.9,5],say:'type 7-18B, light 11 ft 2 in up'};
+const dim=(c,k)=>`rgb(${c.map(v=>Math.min(255,v*k)|0)})`,PAINT={r:[196,44,34],k:[44,44,48],w:[226,224,214]};
+function livery(L){const s=(L.structure||'').toLowerCase();return/stripes/.test(s)?['stripe','k','w']:/bands/.test(s)?['band','r','k']:/^white/.test(s)?['','w']:/red/.test(s)?['','r']:['','k']}
+/* draw a buoy: x,y the water under it, s pixels per foot, tilt in radians, k how brightly it is lit (1 = daylight) */
+function buoy(g,L,x,y,s,tilt,k){const B=BUOY[L.bt],[pat,c1,c2]=livery(L),tone=c=>c=='k'&&k<1?[74,80,92]:PAINT[c],A=tone(c1),Z=tone(c2||c1),h=B.w/2;g.save();g.translate(x,y);g.rotate(tilt);g.scale(s,-s);g.lineJoin='round';
+ const line=(...p)=>{g.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)g.lineTo(p[i],p[i+1])},poly=(...p)=>{g.beginPath();line(...p);g.closePath()};
+ const body=(c,lo,hi,w)=>{const q=g.createLinearGradient(-w,0,w,0),u=c[0]<80?1.5:1;q.addColorStop(0,dim(c,k*.62));q.addColorStop(.35,dim(c,k*1.12*u));q.addColorStop(1,dim(c,k*.5));return q};
+ // solid parts are filled with the listed colours; bands and stripes are cut across them
+ const paint=(lo,hi,w)=>{g.fillStyle=body(A,lo,hi,w);g.fill();if(!pat)return;g.save();g.clip();g.fillStyle=body(Z,lo,hi,w);if(pat=='stripe')for(const u of[-.75,.25])g.fillRect(u*w,lo-9,w*.5,hi-lo+18);else g.fillRect(-w*2,lo-9,w*4,9+(hi-lo)*(hi>3?.45:.5));g.restore()};
+ const iron=dim(A==PAINT.w?A:Z==PAINT.w?tone('k'):A,k*.95),thin=Math.max(.11,.9/s);
+ if(B.pole){g.fillStyle=body(A,0,12,.5);g.beginPath();line(-5.2,-2,-4.9,11,-4.1,11,-3.8,-2);g.fill()}
+ if(B.spar){poly(-h,-2,-h,1,-.75,B.spar-1.2,-.75,B.spar,.75,B.spar,.75,B.spar-1.2,h,1,h,-2);paint(0,B.spar,h)}
+ else{if(B.pk){g.fillStyle=dim(A,k*.8);for(const e of[-1,1]){g.beginPath();g.ellipse(e*B.pk,B.t,1.1,.75,0,0,7);g.fill()}}
+  if(B.dome)poly(-h,-3,-h,B.t,-(B.T[1]+.2),B.dome,B.T[1]+.2,B.dome,h,B.t,h,-3);else poly(-h,-3,-h,B.t-.3,-h+.3,B.t,h-.3,B.t,h,B.t-.3,h,-3);paint(0,B.dome||B.t,h)}
+ if(B.T){const[a,wa,b,wb]=B.T,w=y=>wa+(wb-wa)*(y-a)/(b-a);g.strokeStyle=iron;g.lineWidth=thin;
+  if(B.cone){poly(-wa,a,-wb,b,wb,b,wa,a);paint(a,b,wa)}
+  else{g.beginPath();line(-wa,a,-wb,b);line(wa,a,wb,b);const n=B.bell?[B.bell[1]]:[a+(b-a)*.45];let o=B.bell?B.bell[1]:a;g.moveTo(-w(n[0]),n[0]);g.lineTo(w(n[0]),n[0]);const u=(b-o)/2;for(let i=0;i<2;i++){line(-w(o),o,w(o+u),o+u);line(w(o),o,-w(o+u),o+u);o+=u}if(!B.bell&&n[0]>a){}g.stroke()}
+  if(B.pipe){g.beginPath();line(-1,2.6,-1,7.4,-.3,7.9);g.stroke()}}
+ if(B.bell){const[a,b]=B.bell,m=(b-a)*.62;g.fillStyle=dim([176,134,62],k);g.beginPath();g.moveTo(-m*.55,a+.3);g.quadraticCurveTo(-m*.34,a+.5,-m*.3,a+m);g.quadraticCurveTo(0,a+m*1.5,m*.3,a+m);g.quadraticCurveTo(m*.34,a+.5,m*.55,a+.3);g.fill();g.strokeStyle=iron;g.lineWidth=thin;g.beginPath();g.moveTo(0,a+m*1.2);g.lineTo(0,b);g.stroke()}
+ if(B.D){const w=B.T[1]+(B.T[3]-B.T[1])*(B.D[0]-B.T[0])/(B.T[2]-B.T[0]);poly(-w,B.D[0],-w*.92,B.D[1],w*.92,B.D[1],w,B.D[0]);paint(B.D[0],B.D[1],w)}
+ if(B.G){const[a,wa,b,wb]=B.G;poly(-wa,a,-wb,b,wb,b,wa,a);g.globalAlpha=.55;paint(a,b,wb);g.globalAlpha=1;g.strokeStyle=iron;g.lineWidth=thin;g.stroke()}
+ // lantern
+ const q=B.lens;g.fillStyle=dim([92,88,78],k);g.fillRect(-q,B.f-q*1.9,q*2,q*.9);g.fillStyle=dim([188,206,206],k);g.fillRect(-q*.9,B.f-q,q*1.8,q*2);g.fillStyle=dim([92,88,78],k);poly(-q*1.1,B.f+q,-q*.35,B.f+q*2.2,q*.35,B.f+q*2.2,q*1.1,B.f+q);g.fill();
+ if(B.C){const[a,wa,b,wb,c]=B.C;g.strokeStyle=iron;g.lineWidth=thin;g.beginPath();line(-wa,a,-wb,b);line(wa,a,wb,b);line(-wb,b,wb,b);g.moveTo(-wb,b);g.bezierCurveTo(-wb,c+.3,wb,c+.3,wb,b);g.moveTo(0,c-.2);g.lineTo(0,B.f+q*2);g.stroke()}
+ g.restore();return[x+Math.sin(tilt)*B.f*s,y-Math.cos(tilt)*B.f*s]}
+const rock=(L,t)=>still?0:.07*Math.sin(t*1.25+L.id)+.035*Math.sin(t*.71+L.id*2.3);
+/* the buoy on its card, in daylight, with a 6 ft keeper in a skiff for size */
+function bpic(t){const c=$('bpic');if(!c||$('card').hidden)return;const[g,W,H]=fit(c),B=BUOY[sel.bt],hi=Math.max(B.C?B.C[4]:0,B.f+B.lens*2.2,9),s=Math.min((H-46)/hi,W/24),wl=H-26,tl=rock(sel,t)*.6;let q=g.createLinearGradient(0,0,0,wl);q.addColorStop(0,'#8ea3ad');q.addColorStop(1,'#cfd6d2');g.fillStyle=q;g.fillRect(0,0,W,wl);g.fillStyle='#4f6f7a';g.fillRect(0,wl-7,W,H);
+ const[lx,ly]=buoy(g,sel,W*.36,wl,s,tl,1),[k,a]=glow(sel,t);if(a>.02){star(g,k,lx,ly,s*2.4,a);star(g,k,lx,ly,s*1,a);g.fillStyle=`rgba(${RGB[k]},${a})`;g.beginPath();g.arc(lx,ly,B.lens*s,0,7);g.fill()}
+ // skiff and keeper
+ g.save();g.translate(W*.36+(B.w/2+6.5)*s,wl+1);g.scale(s,-s);g.fillStyle='#3a3230';g.beginPath();g.arc(0,6.15,.36,0,7);g.fill();g.fillRect(-.62,6.35,1.24,.14);g.fillRect(-.42,.9,.34,2.6);g.fillRect(.08,.9,.34,2.6);g.beginPath();g.moveTo(-.55,3.3);g.lineTo(-.68,5.5);g.quadraticCurveTo(0,6,.68,5.5);g.lineTo(.55,3.3);g.fill();g.fillStyle='#6d5137';g.beginPath();g.moveTo(-4.2,1.5);g.quadraticCurveTo(0,.9,4,1.3);g.lineTo(3.4,-.6);g.lineTo(-3.4,-.6);g.fill();g.restore();
+ q=g.createLinearGradient(0,wl,0,H);q.addColorStop(0,'#557783');q.addColorStop(1,'#35505c');g.fillStyle=q;g.beginPath();g.moveTo(0,H);for(let x=0;x<=W;x+=6)g.lineTo(x,wl+(still?0:Math.sin(x*.05+t*1.3)*1.6+Math.sin(x*.021-t*.8)*1.4));g.lineTo(W,H);g.fill();
+ g.fillStyle='#e9eeee';g.font="12px 'Libre Franklin',sans-serif";g.textAlign='left';g.fillRect(10,H-9,5*s,2);g.fillText('5 ft',14+5*s,H-5)}
+const match=L=>{const B=BUOY[L.bt];return(L.bf==1?`Matches the 1928 drawing: ${B.say}`:L.bf==2?`Probably close to the 1928 drawing’s ${B.say}`:'Typical shape only. The list does not say enough to pick a type')+(L.bf==2&&L.h&&Math.abs(B.f-L.h)>.6?`. The list gives ${L.h} ft`:'')+`.${L.sb?' The list notes a spar buoy kept beside it as a spare marker; it is not drawn.':''}`};
+
 /* ---------- chart ---------- */
 function drawMap(g,W,H,cx,cy,z,mini){
  g.fillStyle='#211f22';g.fillRect(0,0,W,H);
@@ -319,7 +366,7 @@ function sail(dt){if(!ship.on)return;let kn=12;const dock=ship.path&&VOY[+$('voy
  const nx=ship.x+Math.sin(ship.h*R)*step/NM/Math.cos(ship.y*R),ny=ship.y+Math.cos(ship.h*R)*step/NM;
  if(!ship.path&&!afloat(nx,ny)){ship.on=false;$('go').textContent='Sail';$('read').dataset.w='Land ahead. Turn, then press Sail.';return}
  delete $('read').dataset.w;ship.x=nx;ship.y=ny}
-let fov=70,dhot=[];
+let fov=70,tip=0,dhot=[];
 /* plain-words help when a pair of range lights is ahead: keep the lower one under the upper one */
 function guide(){let best=null;for(const r of E.ranges||[]){const[df,bf]=vec(r.f.x,r.f.y),[dq,bq]=vec(r.q.x,r.q.y);if(df>5||dq<df||df<.13||!dhot.some(h=>h[2]===r.f)||!dhot.some(h=>h[2]===r.q))continue;const ah=Math.abs((bf-ship.h+540)%360-180);if(ah>25)continue;const off=(bf-bq+540)%360-180;if(!best||df<best[0])best=[df,off,r]}
  if(!best)return'';const[,o,r]=best,n=short(r.f.name).replace(/ ?\(?(range )?front.*$/i,'');return Math.abs(o)<.12?`. On the ${n} range: lights in line`:`. ${n} range: lower light is to the ${o<0?'left':'right'}, steer ${o<0?'left':'right'}`}
@@ -331,7 +378,10 @@ function rangehouse(g,X,top,hz,pd){const L=E.ranges?.find(r=>/^Cheboygan River/.
  g.fillStyle=`rgba(255,214,140,${.55*v})`;for(const k of[-11,8])g.fillRect(x+w(k),y(17),w(3),y(12)-y(17))}
 function deck(t){
  const[g,W,H]=fit($('deck'));if(!W||!E)return;scan(t);
- const hz=Math.round((H-$('helm').offsetHeight)*.6),f=W<600?fov*.72:fov,pd=W/f,yaw=(ship.h+ship.look+720)%360;
+ const f=W<600?fov*.72:fov,pd=W/f,yaw=(ship.h+ship.look+720)%360,V=H-$('helm').offsetHeight;
+ // glasses tilt down to keep a close buoy in the frame
+ let dip=0;if(fov<70)for(const L of lights())if(BUOY[L.bt]&&Math.abs(L.y-ship.y)<.01){const[d,b]=vec(L.x,L.y);if(d<.6&&d>.004&&Math.abs((b-yaw+540)%360-180)<f*.45)dip=Math.max(dip,ship.eye/(d*6076)/R*pd-V*.2)}
+ tip+=(Math.min(dip,V*3)-tip)*.12;if(Math.abs(tip)<.5)tip=0;const hz=Math.round(V*.6-tip);
  const X=b=>W/2+(((b-yaw+540)%360)-180)*pd;
  let q=g.createLinearGradient(0,0,0,hz);const fog=$('fog').checked;q.addColorStop(0,fog?'#14181d':'#05070b');q.addColorStop(.7,fog?'#1f242a':'#0b1119');q.addColorStop(1,fog?'#2b3037':'#1a2029');g.fillStyle=q;g.fillRect(0,0,W,hz);
  if(!fog)for(let i=0;i<420;i++){const b=(i*137.508)%360,al=3+((i*61.7)%57),x=X(b),y=hz-al*pd;if(x<0||x>W||y<0)continue;g.fillStyle=`rgba(230,232,240,${.2+((i*29)%60)/100})`;const s=i%23==0?2.4:1.5;g.fillRect(x,y,s,s)}
@@ -345,18 +395,20 @@ function deck(t){
  if(hasBridge()&&!near.hid.has(MIDSPAN)&&(!fog||vec(-84.728,45.8156)[0]<.8))bridge(g,X,top,hz,pd,t,foot);
  rangehouse(g,X,top,hz,pd);
  dhot=[];const lab=[];
- for(const L of lights()){const[d,b]=vec(L.x,L.y);if(d>30||near.hid.has(L)||d<.004||L.arc&&Math.abs((b-L.arc[0]+540)%360-180)>L.arc[1])continue;const x=X(b);if(x<-80||x>W+80)continue;
+ for(const L of lights()){const[d,b]=vec(L.x,L.y);if(d>30||near.hid.has(L)||d<.004||L.arc&&Math.abs((b-L.arc[0]+540)%360-180)>L.arc[1])continue;const x0=X(b);if(x0<-80||x0>W+80)continue;
   const h=L.h||(L.b?12:35),geo=1.17*(Math.sqrt(h)+Math.sqrt(ship.eye)),nom=L.nom||(L.r||(L.b?3:5))*.869; // Great Lakes ranges are statute miles
   const lum=(nom/d)**2*Math.pow(.05,fog?d/.5-nom/10:(d-nom)/10);if(lum<.35)continue;
   const[c,a]=glow(L,t);
-  if(d>geo){if(!fog&&d<geo*1.45&&nom>9)star(g,c,x,hz,40,a*.22);continue}
-  const y=hz-top(h,d),r=Math.min(62,8+7*Math.log2(1+lum))*(fog?1.5:1);
+  if(d>geo){if(!fog&&d<geo*1.45&&nom>9)star(g,c,x0,hz,40,a*.22);continue}
+  let x=x0,y=hz-top(h,d),r=Math.min(62,8+7*Math.log2(1+lum))*(fog?1.5:1);
+  if(d<.6&&BUOY[L.bt]){const s=1/(d*6076)/R*pd,m=RGB[c].split(',').map(Number);if(s>.3){const bob=still?0:Math.sin(t*.9+L.id)*.35*s,k=(.58+.41*a)*Math.min(1,1.25-d)*(fog?.4+.6*thru(d):1);g.globalAlpha=fog?Math.min(1,thru(d)*1.6):1;
+    g.save();g.beginPath();g.rect(0,0,W,hz+foot(d)+.35*s);g.clip();[x,y]=buoy(g,L,x0,hz+foot(d)+bob,s,rock(L,t),k);g.restore();g.globalAlpha=1;r=Math.min(r,13+s*3.2)}}
   star(g,c,x,y,r,a*Math.min(1,.35+lum*.5));
   if(a>.02){const wl=hz+foot(d),len=Math.min(H-hz,30+r*3),k=RGB[c],w=g.createLinearGradient(0,wl,0,wl+len);w.addColorStop(0,`rgba(${k},${.4*a*Math.min(1,lum/3)})`);w.addColorStop(1,`rgba(${k},0)`);g.fillStyle=w;for(let i=0;i<9;i++){const wy=wl+3+len*(i/9)**1.4,ww=(2+i*.9)*(1+.4*Math.sin(t*1.7+i*2.1+L.id));g.fillRect(x-ww,wy,ww*2,1.2+i*.22)}}
   dhot.push([x,y,L]);lab.push([d,x,y,L]);
   if(L===sel){g.strokeStyle='#e667ab';g.lineWidth=2;g.beginPath();g.arc(x,y,16,0,7);g.stroke()}}
  if($('names').checked){lab.sort((a,b)=>(a[3]===sel?-99:a[3].b?50:0)+a[0]-((b[3]===sel?-99:b[3].b?50:0)+b[0]));const row=[];g.font="13px 'Libre Franklin',sans-serif";g.textAlign='center';let n=0;
-  for(const[d,x,y,L]of lab){if(n>13)break;const s=`${short(L.name)}, ${d.toFixed(d<10?1:0)} nm`,w=g.measureText(s).width/2+8;let k=0;while(k<6&&(row[k]||[]).some(u=>Math.abs(u[0]-x)<u[1]+w))k++;if(k>5||x-w<0||x+w>W)continue;(row[k]??=[]).push([x,w]);n++;const ly=hz-58-k*22;g.strokeStyle='#ffffff26';g.lineWidth=1;g.beginPath();g.moveTo(x,ly+5);g.lineTo(x,Math.min(y,hz)-9);g.stroke();g.fillStyle='#c9c4ba';g.fillText(s,x,ly)}}
+  for(const[d,x,y,L]of lab){if(n>13)break;const s=`${short(L.name)}, ${d<.1?Math.round(d*202.5)*10+' yards':d.toFixed(d<10?1:0)+' nm'}`,w=g.measureText(s).width/2+8;let k=0;while(k<6&&(row[k]||[]).some(u=>Math.abs(u[0]-x)<u[1]+w))k++;if(k>5||x-w<0||x+w>W)continue;(row[k]??=[]).push([x,w]);n++;const ly=hz-58-k*22;g.strokeStyle='#ffffff26';g.lineWidth=1;g.beginPath();g.moveTo(x,ly+5);g.lineTo(x,Math.min(y,hz)-9);g.stroke();g.fillStyle='#c9c4ba';g.fillText(s,x,ly)}}
  ears=[];if(fog){listen(yaw);let k=0;g.font="13px 'Libre Franklin',sans-serif";g.textAlign='center';for(const h of ears.slice(0,8)){if(h.S.k=='hand')continue;const x=X(h.b);if(x<20||x>W-20)continue;rings(g,x,hz,h.S,t-h.lag,true);if($('names').checked&&k<5){g.fillStyle=blast(h.S,t-h.lag)?'#fff':'#aeb3b8';const s=`${short(h.L.name)} ${KIND[h.S.k]}, ${h.d.toFixed(1)} nm`,w=g.measureText(s).width/2;g.fillText(s,Math.max(w+4,Math.min(W-w-4,x)),hz+24+20*k++)}}}
  bow(g,W,H,pd,t);
  // compass
@@ -391,6 +443,7 @@ function pick(L){const S=L&&signal(L),keep=play&&S;sel=L;play=keep?L:null;const 
  c.innerHTML=`<button class="x" id="cx" aria-label="Close">×</button><h2>${esc(L.name)}</h2>${L.aka?`<p class="small">GLLKA name: ${esc(L.aka)}</p>`:''}
  ${ph&&ok.test(ph.src)?`<img src="${esc(ph.src)}" alt="${esc(ph.caption||L.name)}"><p class="small">${esc(ph.caption)}</p>`:''}
  ${L.dark?'':'<canvas id="strip" role="img" aria-label="Light rhythm over 20 seconds"></canvas>'}<p>${esc(plain(L.k,L))}</p>
+ ${BUOY[L.bt]?`<canvas id="bpic" role="img" aria-label="Drawing of the buoy beside a person in a skiff"></canvas><p class="small">${esc(match(L))}</p>`:''}
  ${S?`<canvas id="fstrip" role="img" aria-label="Fog signal rhythm over 60 seconds"></canvas><p>Fog signal: ${L.fog?esc(L.fog[0].toLowerCase()+L.fog.slice(1).replace(': ',', ')):KIND[S.k]+(S.k=='horn'?`, ${S.q.length>2?S.q.length/2+' blasts':'one '+S.q[0]+'-second blast'} every ${+S.P.toFixed(1)} seconds`:'')}.</p><button id="chorn" aria-pressed="${!!keep}">${keep?'Stop the sound':'Hear the fog signal'}</button>`:L.fog?`<p>Fog signal: ${esc(L.fog)}.</p>`:''}
  <dl>${L.dark?'':`<dt>As listed</dt><dd>${esc(L.c||'Not given')}</dd>`}${L.h?`<dt>Height</dt><dd>${+L.h} ft above water</dd>`:''}${L.r?`<dt>Range</dt><dd>${+L.r} miles</dd>`:''}${L.cp?`<dt>Candlepower</dt><dd>${(+L.cp).toLocaleString('en-US')}</dd>`:''}${L.lit?`<dt>${L.page?'Established':'First lit'}</dt><dd>${+L.lit}</dd>`:''}${L.n?`<dt>${L.ca?'Canadian list no.':'Light List no.'}</dt><dd>${+L.n}${L.page?`, page ${+L.page}`:''}</dd>`:''}<dt>Position</dt><dd>${d(L.y,'N','S')}, ${d(L.x,'E','W')}</dd></dl>
  ${L.structure?`<p>${esc(L.structure)}</p>`:''}${L.note?`<p>${esc(L.note)}</p>`:''}${L.posnote?`<p>${L.ok===0?'<span class="flag">Position to confirm.</span> ':''}${esc(L.posnote)}</p>`:''}
@@ -398,9 +451,9 @@ function pick(L){const S=L&&signal(L),keep=play&&S;sel=L;play=keep?L:null;const 
  ${L.dark?'':`<div class="act"><button id="cgo">${view=='map'?'See it from the water':'Look at it'}</button></div>`}`;
  $('cx').onclick=()=>pick(null);
  if(S)$('chorn').onclick=()=>{wake();const on=play!==L;play=on?L:null;if(on){quiet=false;snd();S.ph=((-.4-performance.now()/1000)%S.P+S.P)%S.P}$('chorn').textContent=on?'Stop the sound':'Hear the fog signal';$('chorn').setAttribute('aria-pressed',on)};
- if(!L.dark)$('cgo').onclick=()=>{if(view=='map'){ // find open water about 3 nm off
-   let best=null;for(const r of[3,2,1.2,4.5]){for(let b=0;b<360&&!best;b+=20){const x=L.x+Math.sin(b*R)*r/NM/Math.cos(L.y*R),y=L.y+Math.cos(b*R)*r/NM;if(!afloat(x,y))continue;ship.x=x;ship.y=y;near.t=-9;scan(0);if(!near.hid.has(L))best=[x,y]}if(best)break}
-   if(!best)return;[ship.x,ship.y]=best;ship.path=null;ship.on=false;$('go').textContent='Sail';$('voy').value=VOY.length-1;ship.h=vec(L.x,L.y)[1];ship.look=0;near.t=-9;show('deck');pick(L)}
+ if(!L.dark)$('cgo').onclick=()=>{if(view=='map'){ // find open water about 3 nm off, or 70 yards from a buoy
+   let best=null;for(const r of BUOY[L.bt]?[.035,.08,.2,.5]:[3,2,1.2,4.5]){for(let b=0;b<360&&!best;b+=20){const x=L.x+Math.sin(b*R)*r/NM/Math.cos(L.y*R),y=L.y+Math.cos(b*R)*r/NM;if(!afloat(x,y))continue;ship.x=x;ship.y=y;near.t=-9;scan(0);if(!near.hid.has(L))best=[x,y]}if(best)break}
+   if(!best)return;[ship.x,ship.y]=best;ship.path=null;ship.on=false;$('go').textContent='Sail';$('voy').value=VOY.length-1;{const o=BUOY[L.bt]?24:0;ship.h=(vec(L.x,L.y)[1]+o)%360;ship.look=-o}near.t=-9;show('deck');pick(L)}
   else ship.look=vec(L.x,L.y)[1]-ship.h}}
 function strip(t){const c=$('strip');if(!c||$('card').hidden)return;const[g,W,H]=fit(c);g.clearRect(0,0,W,H);for(let x=0;x<W;x+=2){const[k,a]=glow(sel,t-20+x/W*20);g.fillStyle=`rgba(${RGB[k]},${a})`;g.fillRect(x,H*.3,2,H*.4)}g.fillStyle='#e667ab';g.fillRect(W-2,0,2,H)}
 
@@ -479,7 +532,7 @@ function ranges(E){const m={};E.ranges=[];for(const l of E.lights){if(l.b||l.dar
   for(const l of[f,q]){const w=(l.note||'').match(/Visible ([\d.]+)° each side of range/);if(w)l.arc=[b,+w[1]]}}}
 
 /* ---------- start ---------- */
-function frame(ms){const t=ms/1000,dt=Math.min(.1,t-last);last=t;if(E){if(view=='map')chart(t);else{sail(dt);deck(t)}if(sel){strip(t);fstrip(t)}sound(t)}requestAnimationFrame(frame)}
+function frame(ms){const t=ms/1000,dt=Math.min(.1,t-last);last=t;if(E){if(view=='map')chart(t);else{sail(dt);deck(t)}if(sel){strip(t);fstrip(t);bpic(t)}sound(t)}requestAnimationFrame(frame)}
 (async()=>{const get=f=>fetch('data/'+f).then(r=>{if(!r.ok)throw Error(f);return r.json()});
  get('charts.json').then(c=>{charts=c;if(!c.length)return;$('oldl').hidden=false;$('oldn').textContent=c.length>1?'Old charts':c[0].label;$('oldt').innerHTML=c.map(k=>`<a href="${esc(k.url)}" target="_blank" rel="noopener" title="${esc(k.title)}" style="color:inherit">${esc(k.label)}</a>`).join('<br>')}).catch(()=>{});
  try{const[s,a,b,ca]=await Promise.all([get('shore.json'),get('lights.json'),get('1931.json'),get('canada.json').catch(()=>null)]);if(ca)join(a,ca);const hs=await get('lighthouses.json').catch(()=>null);if(hs){houses(a,hs);houses(b,hs,true)}links=await get('links.json').catch(()=>({}));photos=await get('photos.json').catch(()=>({}));

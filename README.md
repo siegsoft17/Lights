@@ -47,6 +47,10 @@ Photos in a public repository are visible to everyone, so add only those GLLKA m
 - `lake-michigan-north-1931`: northern Lake Michigan and Green Bay. Checked against 16 known lighthouses, typically off by about 75 m, and 150 m at most. The scan is black and white; a warm paper tint was added.
 - `lake-superior-west-1935`: Duluth to the Apostle Islands. Checked against 16 known lighthouses, typically off by about 30 m, and 100 m at most.
 
+## Buoys
+
+The 1931 buoys are drawn from "Types of Buoys", U.S. Lighthouse Service, March 1928 (https://hdl.loc.gov/loc.pnp/ppmsca.50584). In `data/1931.json`, `bt` is the model (sizes are in `BUOY` in `index.html`), matched by light height, lens size, and bell or whistle. `bf` says how sure the match is: 1 matches, 2 probably close, 3 typical shape only. Colors come from `structure`. `sb` marks buoys that had a spare spar buoy beside them.
+
 ## Fog signals
 
 In `data/1931.json`, `fog` is the description and `fs` the pattern: "diaphone 2 2 2 24" is a 2-second blast, 2 silent, a 2-second blast, 24 silent. A bell stroke is written as 0. Present-day horn patterns are read from the Coast Guards' own remarks, so they stay current. The page makes the sounds itself. The diaphone (`DIA` in `index.html`) uses overtones measured from recordings of four stations; no recording is included. How far each kind carries is an estimate, set by `HEAR` in `index.html`.
