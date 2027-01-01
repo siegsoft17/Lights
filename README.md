@@ -45,6 +45,7 @@ Photos in a public repository are visible to everyone, so add only those GLLKA m
 - `great-lakes-1929`: general chart of all the lakes, 1:1,200,000. A backdrop, good to roughly half a mile, and not used to place any lights.
 - `straits-1932`: Straits of Mackinac. Checked against 17 known lighthouses, typically off by about 50 m, and 176 m at most.
 - `lake-michigan-north-1931`: northern Lake Michigan and Green Bay. Checked against 16 known lighthouses, typically off by about 75 m, and 150 m at most. The scan is black and white; a warm paper tint was added.
+- `lake-superior-west-1935`: Duluth to the Apostle Islands. Checked against 16 known lighthouses, typically off by about 30 m, and 100 m at most.
 
 ## Fog signals
 

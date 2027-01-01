@@ -49,5 +49,22 @@
    3
   ],
   "min": 600
+ },
+ {
+  "id": "lake-superior-west-1935",
+  "label": "1935 western Lake Superior chart",
+  "title": "West End of Lake Superior, from Little Girl Point to Beaver Bay, including the Apostle Islands. U.S. Lake Survey chart 96, edition of April 1935",
+  "url": "https://historicalcharts.noaa.gov/",
+  "box": [
+   -92.154745,
+   52.703652,
+   -90.318004,
+   53.794567
+  ],
+  "grid": [
+   6,
+   4
+  ],
+  "min": 500
  }
 ]
