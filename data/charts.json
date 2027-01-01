@@ -1,5 +1,39 @@
 [
  {
+  "id": "great-lakes-1929",
+  "label": "1929 general chart of the Great Lakes",
+  "title": "General Chart of the Northern and Northwestern Lakes. U.S. Lake Survey chart 0, issued October 1929",
+  "url": "https://historicalcharts.noaa.gov/",
+  "box": [
+   -92.615009,
+   44.427365,
+   -72.310094,
+   56.579993
+  ],
+  "grid": [
+   7,
+   5
+  ],
+  "max": 6000
+ },
+ {
+  "id": "lake-michigan-north-1931",
+  "label": "1931 northern Lake Michigan chart",
+  "title": "North End of Lake Michigan including Green Bay. U.S. Lake Survey chart 70, issued July 1931, lights corrected to August 1934",
+  "url": "https://historicalcharts.noaa.gov/",
+  "box": [
+   -88.095889,
+   49.648681,
+   -84.575874,
+   52.088712
+  ],
+  "grid": [
+   8,
+   6
+  ],
+  "min": 400
+ },
+ {
   "id": "straits-1932",
   "label": "1932 Straits chart",
   "title": "Straits of Mackinac, from Presque Isle to Charlevoix. U.S. Lake Survey chart 6, issued December 1932, lights corrected to November 1933",
@@ -13,6 +47,7 @@
   "grid": [
    5,
    3
-  ]
+  ],
+  "min": 600
  }
 ]

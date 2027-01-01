@@ -96,7 +96,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
   <div class="act"><button id="lgo">Show this list</button><button id="lex">Fill in an example</button></div><p id="lmsg" role="status"></p>
   <p class="small">Older wording such as “F. R.”, “Flashing white every 10 sec.” and “Alt. Fl. W. and R.” is understood. A loaded list stays in this browser only.</p>
   <h2>Steady lights</h2><label class="chk"><input type="checkbox" id="still">Show every light without flashing</label>
-  <h2>About the data</h2><p class="small">United States: U.S. Coast Guard Light List, District 9.</p><p class="small">Canada: Contains information published by the Canadian Coast Guard and Department of Fisheries and Oceans licensed under the <a href="https://www.canada.ca/en/canadian-coast-guard/corporate/publications/open-information-licence.html" style="color:inherit">Canadian Coast Guard Open Information Licence</a>. This Information is available in its original format for free download on the Canadian Coast Guard website and the Monthly Edition of the Notices to Mariners (NOTMAR) website.</p><p class="small">1931: U.S. Lighthouse Service, scanned by the Great Lakes Lighthouse Keepers Association.</p><p class="small">1932 Straits of Mackinac chart: U.S. Lake Survey, from NOAA’s <a href="https://historicalcharts.noaa.gov/" style="color:inherit">Historical Map and Chart Collection</a>.</p><p class="small">Fog signals: timings come from the light lists. The sounds are computer imitations, not recordings, and the distance each one carries is our estimate. Real fog plays tricks with sound.</p><p class="small">Neither Coast Guard produced or endorses this map. Heights and ranges from the Canadian list were converted to feet and statute miles. Not for navigation.</p></aside>
+  <h2>About the data</h2><p class="small">United States: U.S. Coast Guard Light List, District 9.</p><p class="small">Canada: Contains information published by the Canadian Coast Guard and Department of Fisheries and Oceans licensed under the <a href="https://www.canada.ca/en/canadian-coast-guard/corporate/publications/open-information-licence.html" style="color:inherit">Canadian Coast Guard Open Information Licence</a>. This Information is available in its original format for free download on the Canadian Coast Guard website and the Monthly Edition of the Notices to Mariners (NOTMAR) website.</p><p class="small">1931: U.S. Lighthouse Service, scanned by the Great Lakes Lighthouse Keepers Association.</p><p class="small">Old charts (all the lakes, 1929; northern Lake Michigan, 1931; Straits of Mackinac, 1932): U.S. Lake Survey, from NOAA’s <a href="https://historicalcharts.noaa.gov/" style="color:inherit">Historical Map and Chart Collection</a>.</p><p class="small">Fog signals: timings come from the light lists. The sounds are computer imitations. The diaphone is modeled on recordings of four real ones; the others, sirens included, are our best guess. The distance each one carries is an estimate. Real fog plays tricks with sound.</p><p class="small">Neither Coast Guard produced or endorses this map. Heights and ranges from the Canadian list were converted to feet and statute miles. Not for navigation.</p></aside>
 </main></div>
 <script>
 {
@@ -174,14 +174,33 @@ function blast(S,t){let u=(((t+S.ph)%S.P)+S.P)%S.P;for(let i=0;i<S.q.length;i+=2
 /* sound waves leaving the light while it sounds */
 function rings(g,x,y,S,t,half){for(let i=0;i<4;i++){const w=t%.8+i*.8;if(!blast(S,t-w))continue;g.strokeStyle=`rgba(241,237,228,${.75*(1-w/3.2)})`;g.lineWidth=1.6;g.beginPath();half?g.arc(x,y,10+w*20,Math.PI,2*Math.PI):g.arc(x,y,12+w*18,0,7);g.stroke()}}
 let ac=null,out=null,noise=null,quiet=false,play=null,ears=[];const bus=new Map();
-function wake(){if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();const c=ac.createDynamicsCompressor();out=ac.createGain();out.gain.value=.8;out.connect(c);c.connect(ac.destination);noise=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}if(ac.state!='running')ac.resume()}
+/* Diaphone overtones measured from recordings of four stations (Chebucto Head, East Brother Island, Nantucket Lightship, Pigeon Point): the steady blast, then the grunt */
+const DIA={body:[[-.024,.846,-.101,-.221,-.069,.068,-.033,.033,.052,-.01,-.03,.002,.023,-.003,-.018,.016,.014,-.009,.0,-.002],[-.051,.0,-.227,-.378,.025,.064,.021,.028,-.001,-.044,-.02,.041,-.018,-.028,.003,.011,-.002,-.002,.007,-.006]],grunt:[[-.446,.423,-.222,-.152,-.006,.026,.027,-.032,-.009,-.004,.003,.013,.006,.007,-.006,-.007,-.01,-.003,-.003,.005],[.548,.0,.486,.056,-.073,-.034,.005,-.001,.005,.019,.017,-.015,-.01,-.002,-.003,-.006,-.003,-.004,-.003,-.0]]};
+let waves={},drift=null;
+function setup(src,dst){const sr=ac.sampleRate,W=([a,b])=>ac.createPeriodicWave(new Float32Array([0,...a]),new Float32Array([0,...b]),{disableNormalization:true});waves={body:W(DIA.body),grunt:W(DIA.grunt)};
+ /* siren: air chopped by a slotted rotor, a softened pulse */const n=26,A=[],B=[];for(let h=1;h<=n;h++){const v=Math.sin(Math.PI*h*.42)/(h*.42*Math.PI)/(1+(h/7)**2);A.push(v*.9);B.push(0)}waves.rotor=W([A,B]);
+ /* slow unsteadiness of air pressure */drift=ac.createBuffer(1,sr*7,sr);const d=drift.getChannelData(0),st=sr/9|0;let p=0,q=0;for(let i=0;i<d.length;i++){if(i%st==0){p=q;q=i+st>=d.length?0:Math.random()*2-1}const u=(i%st)/st;d[i]=p+(q-p)*u*u*(3-2*u)}
+ /* faint echo off the water and shore */const ir=ac.createBuffer(2,sr*1.6|0,sr);for(let c=0;c<2;c++){const x=ir.getChannelData(c);let l=0;for(let i=0;i<x.length;i++){l+=.16*((Math.random()*2-1)-l);x[i]=i<sr*.03?0:l*Math.exp(-i/sr*4.2)}}const cv=ac.createConvolver(),w=ac.createGain();cv.buffer=ir;w.gain.value=.2;src.connect(cv);cv.connect(w);w.connect(dst)}
+function wake(){if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();const c=ac.createDynamicsCompressor();out=ac.createGain();out.gain.value=.8;out.connect(c);c.connect(ac.destination);setup(out,c);noise=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}if(ac.state!='running')ac.resume()}
 function voice(S,b,t,d){const end=t+d,k=S.k,env=(g,v,a,r)=>{g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.setValueAtTime(v,Math.max(t+a,end-r));g.gain.linearRampToValueAtTime(0,end+.03)};
  const G=(to=b)=>{const g=ac.createGain();g.connect(to);return g},F=(type,f,q,to)=>{const n=ac.createBiquadFilter();n.type=type;n.frequency.value=f;n.Q.value=q;n.connect(to);return n};
  const O=(type,f,v,to,bend)=>{const o=ac.createOscillator(),g=G(to);o.type=type;g.gain.value=v;o.connect(g);o.frequency.setValueAtTime(f,t);if(bend)bend(o.frequency,f);o.start(t);o.stop(end+.1);return o};
  if(/bell|gong/.test(k)){const f=k=='gongbuoy'?196:k=='bellbuoy'?640:430;[[.5,.35,3.6],[1,.5,2.8],[1.19,.3,2.2],[1.5,.18,1.8],[2,.3,1.4],[2.74,.16,.8],[4.1,.1,.4]].forEach(([m,v,l])=>{const o=ac.createOscillator(),g=G();l*=k=='bell'?1.2:.8;o.frequency.value=f*m;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*.5,t+.004);g.gain.exponentialRampToValueAtTime(.0005,t+l);o.connect(g);o.start(t);o.stop(t+l+.05)});return}
  const e=G();
- if(k=='diaphone'){env(e,.75,.07,.05);const lp=F('lowpass',950,.8,e),grunt=(p,f)=>{const a=Math.max(t+.1,end-.38);p.setValueAtTime(f*.94,t);p.linearRampToValueAtTime(f,t+.12);p.setValueAtTime(f,a);p.exponentialRampToValueAtTime(f*.6,a+.1)};O('sawtooth',180,.42,lp,grunt);O('sawtooth',181.7,.36,lp,grunt);O('square',90,.2,lp,grunt);O('sawtooth',361,.12,lp,grunt)}
- else if(/siren/.test(k)){env(e,.6,.25,.3);const el=k=='esiren',lp=F('lowpass',el?2200:1500,1,e),up=(p,f)=>{const u=Math.min(1.1,d*.4),z=Math.min(.7,d*.25);p.setValueAtTime(f*.35,t);p.exponentialRampToValueAtTime(f,t+u);p.setValueAtTime(f,end-z);p.exponentialRampToValueAtTime(f*.6,end+.05)};const f=el?520:S.inch?470:390;O('sawtooth',f,.4,lp,up);O('square',f*1.004,.16,lp,up);O('triangle',f*2,.14,lp,up)}
+ const wob=(p,c)=>{const n=ac.createBufferSource(),g=ac.createGain();n.buffer=drift;n.loop=true;g.gain.value=c;n.connect(g);g.connect(p);n.start(t,Math.random()*6);n.stop(end+1.2)};
+ const P=(w,to,f)=>{const o=ac.createOscillator();o.setPeriodicWave(waves[w]);o.connect(to);f(o.frequency);wob(o.detune,9);o.start(t);o.stop(end+1.2)};
+ const air=(f,q,v,to)=>{const n=ac.createBufferSource(),g=G(F('bandpass',f,q,to));n.buffer=noise;n.loop=true;g.gain.value=v;n.connect(g);n.start(t,Math.random());n.stop(end+1.2);return g.gain};
+ if(k=='diaphone'){const gl=Math.min(.36,d*.3),a=end-gl,f=94;/* the piston beats 94 times a second and its octave is loudest; at the grunt the low beat takes over */
+  e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(.42,t+.06);e.gain.linearRampToValueAtTime(.62,t+Math.min(.4,d*.3));e.gain.setValueAtTime(.62,a);e.gain.linearRampToValueAtTime(.46,a+.05);e.gain.linearRampToValueAtTime(.6,a+.1);e.gain.linearRampToValueAtTime(.45,end-.05);e.gain.setTargetAtTime(0,end-.05,.045);wob(e.gain,.05);
+  const hz=p=>{p.setValueAtTime(f*.95,t);p.linearRampToValueAtTime(f*1.008,t+.1);p.linearRampToValueAtTime(f*.995,a);p.linearRampToValueAtTime(f*.955,a+.05);p.linearRampToValueAtTime(f*.935,end)};
+  const b1=G(e),b2=G(e);b1.gain.setValueAtTime(1,t);b1.gain.setValueAtTime(1,a);b1.gain.linearRampToValueAtTime(.12,a+.07);b2.gain.setValueAtTime(0,t);b2.gain.setValueAtTime(0,a);b2.gain.linearRampToValueAtTime(1.05,a+.07);P('body',b1,hz);P('grunt',b2,hz);
+  const n=air(700,.6,.07,e);n.setValueAtTime(.07,t);n.setValueAtTime(.07,a);n.linearRampToValueAtTime(.24,a+.06)}
+ else if(/siren/.test(k)){/* the rotor has to spin up, so the note climbs to its pitch, holds, and sags when the air is cut */const el=k=='esiren',f=el?470:S.inch?400:340,tau=Math.min(.55,d*.17),z=el?.5:.3;
+  const hz=m=>p=>{p.setValueAtTime(f*m*.22,t);p.setTargetAtTime(f*m,t,tau);p.setTargetAtTime(f*m*.3,end,z)};
+  e.gain.setValueAtTime(0,t);e.gain.setTargetAtTime(.75,t+.02,tau*.8);e.gain.setTargetAtTime(0,end,z*.45);wob(e.gain,.05);
+  const horn=F('peaking',650,1.1,F('lowpass',el?3400:2600,.6,e));horn.gain.value=7;P('rotor',horn,hz(1));
+  const r=ac.createOscillator(),rg=ac.createGain();rg.gain.value=.07;hz(1/8)(r.frequency);r.connect(rg);rg.connect(e.gain);r.start(t);r.stop(end+1.2); // one slot never quite matches the next
+  air(900,.5,el?.05:.16,e)}
  else if(/steam|chime|whistle/.test(k)){env(e,.6,.12,.18);const bu=k=='whistlebuoy',f=bu?430:Math.min(620,3100/(S.inch||10)),up=(p,v)=>{p.setValueAtTime(v*.86,t);p.exponentialRampToValueAtTime(v,t+.16);p.setValueAtTime(v,Math.max(t+.17,end-.15));p.exponentialRampToValueAtTime(v*.88,end)};for(const m of k=='chime'?[1,1.26,1.5]:[1]){const v=k=='chime'?.5:1;O('triangle',f*m,.5*v,e,up);O('sine',f*m*2,.17*v,e,up);O('sine',f*m*3.01,.09*v,e,up)}const n=ac.createBufferSource(),ng=G(F('bandpass',f*2.5,.8,e));n.buffer=noise;n.loop=true;ng.gain.value=k=='steam'||k=='chime'?.3:.14;n.connect(ng);n.start(t);n.stop(end+.1)}
  else if(k=='tyfon'){env(e,.6,.06,.12);const lp=F('lowpass',1500,1,e);O('sawtooth',220,.5,lp);O('sawtooth',221,.35,lp)}
  else if(k=='hand'){env(e,.5,.12,.2);const bp=F('bandpass',800,1.1,e),w=(p,f)=>{p.setValueAtTime(f*.9,t);p.linearRampToValueAtTime(f,t+.25);p.linearRampToValueAtTime(f*.96,end)};O('sawtooth',245,.9,bp,w);O('sawtooth',248,.5,bp,w)}
@@ -200,9 +219,13 @@ function listen(yaw){ears=[];for(const L of lights()){const S=signal(L);if(!S)co
 /* ---------- old charts laid over the map. Each is cut into tiles, with one small copy for the wide view ---------- */
 let charts=[];const pics={};
 const pic=u=>{let p=pics[u];if(!p){p=pics[u]=new Image();p.src='charts/'+u}return p.complete&&p.naturalWidth?p:null};
-const covered=(x,m)=>$('old').checked&&charts.some(c=>x>c.box[0]&&x<c.box[2]&&m>c.box[1]&&m<c.box[3]);
-function oldcharts(g,W,H){if(!$('old').checked)return;const X=x=>Math.round((x-cam.x)*cam.z+W/2),Y=m=>Math.round(H/2-(m-cam.y)*cam.z),fine=cam.z*Math.min(devicePixelRatio||1,2)>1000;g.imageSmoothingQuality='high';
- for(const c of charts){const[a,b,d,e]=c.box,[nx,ny]=c.grid;if(X(d)<0||X(a)>W||Y(b)<0||Y(e)>H)continue;const all=pic(c.id+'/all.webp');if(all){g.fillStyle='#0b0e13';g.fillRect(X(a)+3,Y(e)+3,X(d)-X(a)-6,Y(b)-Y(e)-6)}g.globalAlpha=$('bri').value/100;
+/* a dark sheet in the chart's own shape, so fading a chart never shows the map under it */
+function backing(p){const k=document.createElement('canvas');k.width=p.width;k.height=p.height;const q=k.getContext('2d');q.drawImage(p,0,0);q.globalCompositeOperation='source-in';q.fillStyle='#0b0e13';q.fillRect(0,0,k.width,k.height);return k}
+/* a chart shows only at zooms where it can be read */
+const fits=c=>cam.z>=(c.min||0)&&cam.z<(c.max||1e9);
+const covered=(x,m)=>$('old').checked&&charts.some(c=>fits(c)&&x>c.box[0]&&x<c.box[2]&&m>c.box[1]&&m<c.box[3]);
+function oldcharts(g,W,H){if(!$('old').checked)return;const X=x=>Math.round((x-cam.x)*cam.z+W/2),Y=m=>Math.round(H/2-(m-cam.y)*cam.z),dz=cam.z*Math.min(devicePixelRatio||1,2);g.imageSmoothingQuality='high';
+ for(const c of charts){const[a,b,d,e]=c.box,[nx,ny]=c.grid;if(!fits(c)||X(d)<0||X(a)>W||Y(b)<0||Y(e)>H)continue;const all=pic(c.id+'/all.webp'),fine=all&&dz>1.5*all.width/(d-a);if(all)g.drawImage(c.back||(c.back=backing(all)),X(a),Y(e),X(d)-X(a),Y(b)-Y(e));g.globalAlpha=$('bri').value/100;
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const x=X(a+(d-a)*i/nx),x2=X(a+(d-a)*(i+1)/nx),y=Y(e-(e-b)*j/ny),y2=Y(e-(e-b)*(j+1)/ny);if(x2<0||x>W||y2<0||y>H)continue;const p=fine&&pic(`${c.id}/${j}-${i}.webp`);if(p)g.drawImage(p,x,y,x2-x,y2-y);else if(all)g.drawImage(all,all.width*i/nx,all.height*j/ny,all.width/nx,all.height/ny,x,y,x2-x,y2-y)}
   g.globalAlpha=1}}
 
@@ -222,7 +245,7 @@ function chart(t){
  const[X,Y]=drawMap(g,W,H,cam.x,cam.y,cam.z);
  oldcharts(g,W,H);
  g.textAlign='center';g.fillStyle='#74808d';
- const fs=Math.max(14,Math.min(26,cam.z/3.4));g.font=`italic ${fs}px 'Libre Caslon Text',serif`;if(cam.z<900)for(const[n,x,y]of WATER)g.fillText(n,X(x),Y(y));
+ const fs=Math.max(14,Math.min(26,cam.z/3.4));g.font=`italic ${fs}px 'Libre Caslon Text',serif`;if(cam.z<900)for(const[n,x,y]of WATER)if(!covered(x,my(y)))g.fillText(n,X(x),Y(y));
  if(cam.z>110){g.font="500 13px 'Libre Franklin',sans-serif";for(const[n,x,y]of TOWN){if(cam.z<700&&/Mackin|Ignace|Cheboy/.test(n)&&n!='Mackinaw City')continue;const a=X(x),b=Y(y);if(a<-90||a>W+90||b<0||b>H||covered(x,my(y)))continue;g.fillStyle='#aaa39b';g.fillText(n,a,b+16);g.fillRect(a-1.5,b-1.5,3,3)}}
  if(hasBridge()&&cam.z>500){const b=MACBRIDGE;g.strokeStyle='#a39c94';g.lineWidth=1.5;g.beginPath();g.moveTo(X(b.s[0]),Y(b.s[1]));g.lineTo(X(b.n[0]),Y(b.n[1]));g.stroke();if(cam.z>900){g.fillStyle='#aaa39b';g.textAlign='left';g.font="500 13px 'Libre Franklin',sans-serif";g.fillText('Mackinac Bridge',X(-84.7225),Y(45.829))}}
  hot=[];const lab=[],big=cam.z>420;
@@ -230,7 +253,7 @@ function chart(t){
   if(L.b&&cam.z<260)continue;
   if(L.dark&&cam.z<60&&L!==sel)continue;
   if(L.dark){const s=big?4:cam.z>90?3:2;g.strokeStyle=L===sel?'#fff':'#a39c94';g.lineWidth=1.3;g.strokeRect(x-s,y-s,2*s,2*s);hot.push([x,y,L]);if(L===sel){g.strokeStyle='#e667ab';g.lineWidth=2;g.beginPath();g.arc(x,y,14,0,7);g.stroke()}if($('names').checked&&(L===sel||cam.z>500))lab.push([L===sel?99:.5,x,y,L]);continue}
-  if($('old').checked&&covered(L.x,my(L.y))){g.globalAlpha=Math.min(.8,$('bri').value/90);g.drawImage(halo('K'),x-26,y-26,52,52);g.globalAlpha=1}
+  if($('old').checked&&covered(L.x,my(L.y))){const q=Math.max(5,Math.min(26,cam.z/18))*(L.b?.7:1);g.globalAlpha=Math.min(.8,$('bri').value/90);g.drawImage(halo('K'),x-q,y-q,2*q,2*q);g.globalAlpha=1}
   if((L===sel||$('fog').checked&&(cam.z>150||!L.b))&&signal(L)&&(L===sel||L.sg.k!='hand'))rings(g,x,y,L.sg,t);
   const[c,a]=glow(L,t),r=(L.b?9:9+(L.nom?L.nom*.8:L.r||6)*.75)*(cam.z<90?.72:big?1.25:1)*(cam.z<300&&/ Range /.test(L.name)?.5:1);
   g.fillStyle=`rgba(${RGB[c]},.55)`;g.beginPath();g.arc(x,y,L.b?1.1:1.5,0,7);g.fill();
@@ -387,7 +410,7 @@ function fstrip(t){const c=$('fstrip');if(!c||$('card').hidden)return;const S=si
 function snd(){const b=$('snd');b.hidden=!$('fog').checked;b.textContent=quiet?'Sound off':'Sound on';b.setAttribute('aria-pressed',!quiet)}
 $('snd').onclick=()=>{quiet=!quiet;if(!quiet)wake();snd()};
 $('fog').onchange=e=>{if(e.target.checked){quiet=false;wake()}snd()};
-$('old').onchange=e=>{const on=e.target.checked;$('oldbox').hidden=!on;if(!on||!charts[0])return;if(view!='map')show('map');const c=charts[0].box,r=$('map').getBoundingClientRect();if(!covered(cam.x,cam.y)||cam.z<200){cam.x=(c[0]+c[2])/2;cam.y=(c[1]+c[3])/2;cam.z=Math.min(r.width/(c[2]-c[0]),r.height/(c[3]-c[1]))*.98}};
+$('old').onchange=e=>{const on=e.target.checked;$('oldbox').hidden=!on;if(!on||!charts[0])return;if(view!='map')show('map');const c=charts.reduce((u,k)=>k.box.map((v,i)=>i<2?Math.min(u[i],v):Math.max(u[i],v)),charts[0].box),r=$('map').getBoundingClientRect();if(!covered(cam.x,cam.y)){cam.x=(c[0]+c[2])/2;cam.y=(c[1]+c[3])/2;cam.z=Math.min(r.width/(c[2]-c[0]),r.height/(c[3]-c[1]))*.98}};
 function show(v){view=v;$('mapwrap').hidden=v!='map';$('deckwrap').hidden=v=='map';$('vMap').setAttribute('aria-pressed',v=='map');$('vDeck').setAttribute('aria-pressed',v!='map');pick(null);$('lists').hidden=true;if(v=='map')flyTo(ship.x,ship.y,Math.max(cam.z,900))}
 $('vMap').onclick=()=>show('map');$('vDeck').onclick=()=>{if(view!='deck')show('deck')};
 function setEra(i,go=true){E=eras[i];sel=null;$('card').hidden=true;$('era').value=i;near.t=-9;const n=E.lights.filter(l=>!l.dark).length,nd=E.lights.length-n;$('darkl').hidden=!nd;
@@ -458,7 +481,7 @@ function ranges(E){const m={};E.ranges=[];for(const l of E.lights){if(l.b||l.dar
 /* ---------- start ---------- */
 function frame(ms){const t=ms/1000,dt=Math.min(.1,t-last);last=t;if(E){if(view=='map')chart(t);else{sail(dt);deck(t)}if(sel){strip(t);fstrip(t)}sound(t)}requestAnimationFrame(frame)}
 (async()=>{const get=f=>fetch('data/'+f).then(r=>{if(!r.ok)throw Error(f);return r.json()});
- get('charts.json').then(c=>{charts=c;if(!c.length)return;$('oldl').hidden=false;$('oldn').textContent=c.length>1?'Old charts':c[0].label;$('oldt').innerHTML=c.map(k=>`<a href="${esc(k.url)}" target="_blank" rel="noopener" style="color:inherit">${esc(k.title)}</a>`).join('<br>')}).catch(()=>{});
+ get('charts.json').then(c=>{charts=c;if(!c.length)return;$('oldl').hidden=false;$('oldn').textContent=c.length>1?'Old charts':c[0].label;$('oldt').innerHTML=c.map(k=>`<a href="${esc(k.url)}" target="_blank" rel="noopener" title="${esc(k.title)}" style="color:inherit">${esc(k.label)}</a>`).join('<br>')}).catch(()=>{});
  try{const[s,a,b,ca]=await Promise.all([get('shore.json'),get('lights.json'),get('1931.json'),get('canada.json').catch(()=>null)]);if(ca)join(a,ca);const hs=await get('lighthouses.json').catch(()=>null);if(hs){houses(a,hs);houses(b,hs,true)}links=await get('links.json').catch(()=>({}));photos=await get('photos.json').catch(()=>({}));
   const un=p=>{let x=0,y=0;const o=[];for(let i=0;i<p.length;i+=2){x+=p[i];y+=p[i+1];o.push([x/s.scale,y/s.scale])}return o};
   shore={lakes:s.lakes.map(un),islands:s.islands.map(un)};shore.L=levels(shore.lakes);shore.I=levels(shore.islands);for(const p of[...shore.lakes,...shore.islands])p.forEach((q,i)=>{const n=p[(i+1)%p.length];segs.push([q[0],q[1],n[0],n[1]])});

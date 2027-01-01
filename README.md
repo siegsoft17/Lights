@@ -40,11 +40,15 @@ Photos in a public repository are visible to everyone, so add only those GLLKA m
 
 ## Old charts
 
-`data/charts.json` lists scanned charts that can be laid over the map, and `charts/` holds their images, cut into tiles. The first is the 1932 Straits of Mackinac chart from https://historicalcharts.noaa.gov/. It was fitted to its own printed latitude and longitude lines. Across 17 lighthouses whose positions are known, it was typically off by about 50 m, and 176 m at most.
+`data/charts.json` lists scanned charts that can be laid over the map, and `charts/` holds their images, cut into tiles. They come from https://historicalcharts.noaa.gov/, and each is fitted to its own printed latitude and longitude lines. Later entries in the list are drawn on top, so put the more detailed charts last. `min` and `max` are the zooms between which a chart is shown.
+
+- `great-lakes-1929`: general chart of all the lakes, 1:1,200,000. A backdrop, good to roughly half a mile, and not used to place any lights.
+- `straits-1932`: Straits of Mackinac. Checked against 17 known lighthouses, typically off by about 50 m, and 176 m at most.
+- `lake-michigan-north-1931`: northern Lake Michigan and Green Bay. Checked against 16 known lighthouses, typically off by about 75 m, and 150 m at most. The scan is black and white; a warm paper tint was added.
 
 ## Fog signals
 
-In `data/1931.json`, `fog` is the description and `fs` the pattern: "diaphone 2 2 2 24" is a 2-second blast, 2 silent, a 2-second blast, 24 silent. A bell stroke is written as 0. Present-day horn patterns are read from the Coast Guards' own remarks, so they stay current. The sounds are made by the page itself, not recorded. How far each kind carries is an estimate, set by `HEAR` in `index.html`.
+In `data/1931.json`, `fog` is the description and `fs` the pattern: "diaphone 2 2 2 24" is a 2-second blast, 2 silent, a 2-second blast, 24 silent. A bell stroke is written as 0. Present-day horn patterns are read from the Coast Guards' own remarks, so they stay current. The page makes the sounds itself. The diaphone (`DIA` in `index.html`) uses overtones measured from recordings of four stations; no recording is included. How far each kind carries is an estimate, set by `HEAR` in `index.html`.
 
 ## Caretaker groups and Terry Pepper's histories
 
