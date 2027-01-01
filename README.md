@@ -44,6 +44,8 @@ Photos in a public repository are visible to everyone, so add only those GLLKA m
 
 The lesson steps are the `STEP` list in `index.html`, and the practice areas are `LAKES`.
 
+The narrated walkthrough is the `WALK` list (captions and lengths) and `SCENE` list (what moves) in `index.html`. Its recordings are `audio/walk-01.mp3` to `walk-16.mp3`, one per caption, made with the Kokoro text-to-speech model (Apache 2.0 license). If you change a caption, its recording must be made again. To use a person's voice, replace the files under the same names and update each length `s` in `WALK`.
+
 ## Radar and racons
 
 Racons are radar beacons that answer a ship's radar with a Morse letter. U.S. ones are read from the Coast Guard's remarks ("RACON: O"), so they stay current with the daily update. Canadian ones are in `data/racons.json`, which `tools/import_canada.py` writes from the annex of the Canadian list. The radar screen (`paint` and `scope` in `index.html`) is a simulation for the present day only. The reply follows Recommendation ITU-R M.824; its 2.5-mile length and the 30 seconds on, 15 off are typical figures, as are all shore and buoy echoes.
