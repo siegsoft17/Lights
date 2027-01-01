@@ -36,6 +36,7 @@ h1{font:400 23px/1.1 'Libre Caslon Text',Georgia,serif;margin:0 auto 0 0}
  <label class="chk" id="oldl" hidden><input type="checkbox" id="old"><span id="oldn">Old chart</span></label>
  <label class="chk"><input type="checkbox" id="fog">Fog</label>
  <button id="snd" aria-pressed="true" hidden>Sound on</button>
+ <button id="rxb" hidden>Radio room</button>
  <button id="more">Lists</button>
 </header>
 <style>
@@ -50,7 +51,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 .zoom{position:absolute;left:12px;top:12px;display:grid;gap:6px}.zoom button{width:44px;padding:0;font-size:20px}
 #find{position:absolute;left:66px;top:12px;width:min(270px,calc(100% - 80px))}
 #q{width:100%;min-height:44px;background:#18161a;border:1px solid var(--line);border-radius:6px;padding:0 12px;font-size:16px}
-#hits{background:#18161a;border:1px solid var(--line);border-radius:6px;margin-top:4px}
+#hits{max-height:60vh;overflow:auto;background:#18161a;border:1px solid var(--line);border-radius:6px;margin-top:4px}
 #hits button{display:block;width:100%;text-align:left;border:0;background:none}#hits button:hover{background:#322e36}
 #note{position:absolute;left:12px;bottom:12px;max-width:min(430px,calc(100% - 24px));font-size:13px;color:var(--dim);background:#0e131acc;padding:4px 8px;border-radius:4px;margin:0;pointer-events:none}
 #oldbox{position:absolute;right:12px;bottom:12px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 12px;font-size:13px;max-width:min(330px,calc(100% - 24px))}
@@ -93,6 +94,31 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
  #deckwrap:not([hidden])~#card{top:auto;bottom:calc(var(--helm,72px) + 12px);max-height:calc(100% - var(--helm,72px) - 24px)}#voy{max-width:300px}
  @media(max-width:700px){#deckwrap:not([hidden])~#card{max-height:45%}}
  </style>
+ <style>
+#rx{position:absolute;inset:0;z-index:5;background:#121014;overflow:auto;padding:12px 16px;display:flex;flex-direction:column;gap:10px}
+#rx canvas{position:static;height:auto;border-radius:6px}#rx h2{font:400 21px/1.1 'Libre Caslon Text',Georgia,serif;margin:0 auto 0 0}#rx h3{font:600 14px/1.3 'Libre Franklin',sans-serif;margin:0 0 6px;color:var(--dim)}
+.rxtop{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}#rxx{width:44px;padding:0;font-size:20px}
+#rxwork{display:grid;grid-template-columns:minmax(330px,400px) minmax(0,1fr);gap:14px;flex:1;min-height:0}
+.rxl,.rxr{display:flex;flex-direction:column;gap:10px;min-height:0}
+#coach{background:#2a1d27;border:1px solid #6d3a57;border-radius:8px;padding:12px 14px}#coach p{margin:0}#coach .act:empty{display:none}#coach .st{font-size:13px;color:#e9a5cb;display:block;margin-bottom:2px}
+.rxset{background:#1c191f;border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.tune{display:grid;gap:2px}.tune span{display:flex;justify-content:space-between}.tune b{font-weight:600;font-variant-numeric:tabular-nums}.tune input{width:100%;min-height:36px;accent-color:var(--mag)}
+.dial{display:grid;grid-template-columns:minmax(0,1fr) 128px;gap:12px;align-items:center}.dside{display:flex;flex-direction:column;gap:10px}.dside button{padding:0 6px}#loop{width:100%;aspect-ratio:1;cursor:grab;touch-action:none;border-radius:50%!important}
+.rxb{display:grid;grid-template-columns:1fr 1fr;gap:6px}#ang{font-size:27px;line-height:1;text-align:center;font-variant-numeric:tabular-nums}
+#rx #tape{width:100%;height:54px;background:#07090c}#heard{margin:0;min-height:1.5em}
+#rx .main{background:#8c2c60;border-color:#c6558f;font-weight:600}#rx .main:hover{background:#a33872}#rx .main:disabled{background:#262329;border-color:var(--line);color:#8d8790;cursor:default}#sense[aria-pressed=true]{border-color:var(--mag);background:#3a2333}
+.opts{display:flex;flex-wrap:wrap;gap:0 16px;font-size:14px}.opts .chk{min-height:34px}
+.rxsel{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#rx #plot{flex:1;width:100%;min-height:280px;height:0;background:var(--sea);border:1px solid var(--line);cursor:crosshair;touch-action:manipulation}
+.rxlow{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:14px;height:214px}.rxlow>div{display:flex;flex-direction:column;min-height:0}#blist,#blog{overflow:auto;border:1px solid var(--line);border-radius:6px;flex:1;background:#17151a}
+.brow{display:grid;grid-template-columns:44px minmax(74px,auto) 1fr;gap:10px;width:100%;text-align:left;border:0;border-bottom:1px solid #27242a;border-radius:0;background:none;min-height:40px;padding:4px 10px;align-items:center;font-size:15px}.brow i{font-style:normal;letter-spacing:.06em;white-space:nowrap}.brow.on{background:#3a2333}.brow small{color:var(--dim)}
+#blog p{margin:0;padding:8px 10px;color:var(--dim);font-size:14px}.lrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:2px 4px 2px 10px;border-bottom:1px solid #27242a;font-size:15px}.lrow button{min-height:36px;border:0;background:none;width:36px;padding:0}
+.rxtext{max-width:72ch}.rxtext p{margin:0 0 12px}#rxhow h3{font-size:16px!important;color:var(--ink)!important;margin:18px 0 6px!important}#rxhow table{border-collapse:collapse;font-size:15px;margin:8px 0 14px}#rxhow td,#rxhow th{text-align:left;padding:5px 14px 5px 0;border-bottom:1px solid #2c292f;font-weight:400}#rxhow th{color:var(--dim)}#rxhow td:nth-child(3){white-space:nowrap;letter-spacing:.06em}#rxhow .tw{overflow-x:auto}#howpic{width:min(100%,640px)!important;aspect-ratio:2.1/1;background:#0c0e12;margin:4px 0 12px}
+#rxdist{display:flex;flex-direction:column;gap:12px;max-width:900px}#dpic{width:100%;aspect-ratio:3.2/1;min-height:180px;background:#0c1016}.watch{display:flex;align-items:center;gap:10px;flex-wrap:wrap}#dsec{font:600 38px/1 'Libre Franklin',sans-serif;font-variant-numeric:tabular-nums;min-width:3.2ch;text-align:right}#dwat{min-height:56px;min-width:240px;margin-left:10px}#dsay{margin:0;min-height:3em;max-width:72ch}
+@media(min-width:1150px){#rxhow{max-width:none;display:grid;grid-template-columns:minmax(0,64ch) minmax(0,600px);gap:0 48px}#rxhow figure{grid-column:2;grid-row:1;position:sticky;top:0;align-self:start}}
+#rxhow figure{margin:0 0 8px}#rxhow figcaption{font-size:14px;color:var(--dim)}
+@media(max-width:900px){#rxwork{display:flex;flex-direction:column;flex:none}.rxr{display:contents}#rx #plot{flex:none;height:330px;order:3}#area{order:-1}.rxlow{order:2;grid-template-columns:1fr;height:auto}#blist{max-height:210px}#blog{min-height:60px}.rxl{order:1;display:contents}#coach{position:sticky;top:-12px;z-index:2}.rxset{order:1}#rx{padding:10px}#rx .seg button{padding:0 9px;font-size:14px}}
+ </style>
  <aside id="card" hidden aria-live="polite"></aside>
  <aside id="lists" hidden><button class="x" id="lx" aria-label="Close">×</button><h2>Load a historical light list</h2>
   <p>Paste or open a table with one light per row. The first row names the columns. Only name, lat, lon and characteristic are required.</p>
@@ -103,6 +129,33 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
   <p class="small">Older wording such as “F. R.”, “Flashing white every 10 sec.” and “Alt. Fl. W. and R.” is understood. A loaded list stays in this browser only.</p>
   <h2>Steady lights</h2><label class="chk"><input type="checkbox" id="still">Show every light without flashing</label>
   <h2>About the data</h2><p class="small">United States: U.S. Coast Guard Light List, District 9.</p><p class="small">Canada: Contains information published by the Canadian Coast Guard and Department of Fisheries and Oceans licensed under the <a href="https://www.canada.ca/en/canadian-coast-guard/corporate/publications/open-information-licence.html" style="color:inherit">Canadian Coast Guard Open Information Licence</a>. This Information is available in its original format for free download on the Canadian Coast Guard website and the Monthly Edition of the Notices to Mariners (NOTMAR) website.</p><p class="small">1931: U.S. Lighthouse Service, scanned by the Great Lakes Lighthouse Keepers Association.</p><p class="small">Old charts (all the lakes, 1929; northern Lake Michigan, 1931; Straits of Mackinac, 1932; western Lake Superior, 1935): U.S. Lake Survey, from NOAA’s <a href="https://historicalcharts.noaa.gov/" style="color:inherit">Historical Map and Chart Collection</a>.</p><p class="small">1931 buoys: drawn from “Types of Buoys”, U.S. Lighthouse Service, March 1928, <a href="https://hdl.loc.gov/loc.pnp/ppmsca.50584" style="color:inherit">Library of Congress</a>. Colors are from the list. Each buoy’s card says how sure the match is.</p><p class="small">Radar: a simulation. Racons and their letters are from the two light lists. The reply is drawn to Recommendation ITU-R M.824; its length, resting time and all other echoes are typical, not measured.</p><p class="small">Fog signals: timings come from the light lists. The sounds are computer imitations. The diaphone is modeled on recordings of four real ones; the others, sirens included, are our best guess. The distance each one carries is an estimate. Real fog plays tricks with sound.</p><p class="small">Neither Coast Guard produced or endorses this map. Heights and ranges from the Canadian list were converted to feet and statute miles. Not for navigation.</p></aside>
+ <section id="rx" hidden aria-label="Radio room, 1931">
+  <div class="rxtop"><h2>Radio room, 1931</h2><div class="seg" role="group" aria-label="Radio room pages"><button data-tab="learn">Learn it</button><button data-tab="try">Practice</button><button data-tab="dist">Time the fog horn</button><button data-tab="how">How it worked</button></div>
+   <label class="chk"><input type="checkbox" id="rxsnd" checked>Sound</label><button id="rxx" aria-label="Close the radio room">×</button></div>
+  <div id="rxwork">
+   <div class="rxl">
+    <div id="coach" aria-live="polite"><p id="csay"></p><div class="act" id="cact"></div></div>
+    <div class="rxset">
+     <label class="tune"><span>Tuning <b id="kcn"></b></span><input type="range" id="kc" min="280" max="320" step="1" aria-label="Radio tuning in kilocycles"></label>
+     <div class="dial"><canvas id="loop" tabindex="0" role="slider" aria-label="Direction finder loop. Drag around the dial, or use the left and right arrow keys." aria-valuemin="0" aria-valuemax="359" aria-valuenow="0"></canvas>
+      <div class="dside"><span id="ang"></span><div class="rxb"><button id="lm" aria-label="Turn the loop 1 degree left">◄ 1°</button><button id="lp" aria-label="Turn the loop 1 degree right">1° ►</button></div><button id="sense" aria-pressed="false">Which end?</button><button id="take" class="main">Take bearing</button></div></div>
+     <canvas id="tape" role="img" aria-label="What you hear: taller marks are louder"></canvas>
+     <p id="heard" class="small"></p>
+     <div class="opts"><label class="chk"><input type="checkbox" id="lobes" checked>Show where the loop can hear</label><label class="chk"><input type="checkbox" id="real">Real one-minute turns</label></div>
+    </div></div>
+   <div class="rxr">
+    <div class="rxsel" id="area" hidden><select id="lake" aria-label="Where to practice"></select><button id="newp">New position</button><button id="hint">Hint</button></div>
+    <canvas id="plot" role="img" aria-label="Chart for plotting bearings. Click where you think the ship is."></canvas>
+    <div class="rxlow"><div><h3>Radiobeacon list</h3><div id="blist"></div></div><div><h3>Bearings taken</h3><div id="blog"></div></div></div></div>
+  </div>
+  <div id="rxdist" hidden><div class="rxtext"><h3>How far off? Count the seconds</h3>
+   <p>Radio arrives at once. Sound takes about five seconds to cover a mile. So at ten Great Lakes stations the radiobeacon sent one long dash that <b>ended exactly as the fog signal began</b>. Start your watch when the dash ends, stop it when you hear the horn, and divide the seconds by five.</p></div>
+   <div class="rxsel"><select id="dst" aria-label="Station"></select><button id="dgo" class="main">Wait for the next signal</button><label class="chk"><input type="checkbox" id="dsee" checked>Show the sound crossing the water</label></div>
+   <canvas id="dpic" role="img" aria-label="The lighthouse on the left, your ship on the right"></canvas>
+   <div class="watch"><output id="dsec">0.0</output><span>seconds</span><button id="dwat" class="main" disabled>Dash ended: start watch</button></div>
+   <p id="dsay" aria-live="polite"></p></div>
+  <div id="rxhow" hidden class="rxtext"></div>
+ </section>
 </main></div>
 <script>
 {
@@ -213,7 +266,7 @@ function voice(S,b,t,d){const end=t+d,k=S.k,env=(g,v,a,r)=>{g.gain.setValueAtTim
  else if(k=='hand'){env(e,.5,.12,.2);const bp=F('bandpass',800,1.1,e),w=(p,f)=>{p.setValueAtTime(f*.9,t);p.linearRampToValueAtTime(f,t+.25);p.linearRampToValueAtTime(f*.96,end)};O('sawtooth',245,.9,bp,w);O('sawtooth',248,.5,bp,w)}
  else{const f={nautophone:300,oscillator:525}[k]||390;env(e,.6,.03,.05);O('sine',f,.55,e);O('sine',f*2,k=='horn'?.1:.26,e);O('sine',f*3,k=='horn'?.05:.18,e)}}
 /* keep a short stretch of the coming seconds scheduled, so blasts start on time. Sound takes over 5 seconds to cover a mile */
-function sound(t){const on=new Map();if(!quiet&&!document.hidden){if(play&&play===sel)on.set(play,[.9,0,0,9000]);else if($('fog').checked&&view=='deck')for(const h of ears.slice(0,8))if(h.S.k!='hand')on.set(h.L,[.05+.85*Math.pow(1-h.d/h.S.hear,1.5),h.pan,h.lag,400+6000*Math.exp(-h.d*.75)])}
+function sound(t){const on=new Map();if(!quiet&&!document.hidden&&!rxOpen()){if(play&&play===sel)on.set(play,[.9,0,0,9000]);else if($('fog').checked&&view=='deck')for(const h of ears.slice(0,8))if(h.S.k!='hand')on.set(h.L,[.05+.85*Math.pow(1-h.d/h.S.hear,1.5),h.pan,h.lag,400+6000*Math.exp(-h.d*.75)])}
  if(!ac)return;const T=ac.currentTime;
  for(const[L,b]of bus)if(!on.has(L)){b.g.gain.setTargetAtTime(0,T,.12);const g=b.g;setTimeout(()=>g.disconnect(),900);bus.delete(L)}
  if(ac.state!='running')return;
@@ -307,7 +360,7 @@ function chart(t){
   if(L.b&&cam.z<260)continue;
   if(L.dark&&cam.z<60&&L!==sel)continue;
   if(L.dark){const s=big?4:cam.z>90?3:2;g.strokeStyle=L===sel?'#fff':'#a39c94';g.lineWidth=1.3;g.strokeRect(x-s,y-s,2*s,2*s);hot.push([x,y,L]);if(L===sel){g.strokeStyle='#e667ab';g.lineWidth=2;g.beginPath();g.arc(x,y,14,0,7);g.stroke()}if($('names').checked&&(L===sel||cam.z>500))lab.push([L===sel?99:.5,x,y,L]);continue}
-  if(L.racon){g.strokeStyle='#e667ab';g.lineWidth=1.4;if(cam.z>60){g.beginPath();g.arc(x,y,big?11:7,0,7);g.stroke()}if(big&&$('names').checked){g.fillStyle='#e667ab';g.font="500 12px 'Libre Franklin',sans-serif";g.textAlign='right';g.fillText(`Racon ${L.racon}`,x-15,y+4)}}
+  if(L.racon||L.rb){g.strokeStyle='#e667ab';g.lineWidth=1.4;if(cam.z>60){g.beginPath();g.arc(x,y,big?11:7,0,7);g.stroke()}if(big&&$('names').checked){g.fillStyle='#e667ab';g.font="500 12px 'Libre Franklin',sans-serif";g.textAlign='right';g.fillText(L.rb?'Radio':`Racon ${L.racon}`,x-15,y+4)}}
   if(L.only){hot.push([x,y,L]);if(L===sel||$('names').checked&&cam.z>700)lab.push([L===sel?99:9,x,y,L]);if(L===sel){g.lineWidth=2;g.beginPath();g.arc(x,y,16,0,7);g.stroke()}continue}
   if($('old').checked&&covered(L.x,my(L.y))){const q=Math.max(5,Math.min(26,cam.z/18))*(L.b?.7:1);g.globalAlpha=Math.min(.8,$('bri').value/90);g.drawImage(halo('K'),x-q,y-q,2*q,2*q);g.globalAlpha=1}
   if((L===sel||$('fog').checked&&(cam.z>150||!L.b))&&signal(L)&&(L===sel||L.sg.k!='hand'))rings(g,x,y,L.sg,t);
@@ -453,6 +506,7 @@ function pick(L){const S=L&&signal(L),keep=play&&S;sel=L;play=keep?L:null;const 
  ${ph&&ok.test(ph.src)?`<img src="${esc(ph.src)}" alt="${esc(ph.caption||L.name)}"><p class="small">${esc(ph.caption)}</p>`:''}
  ${L.dark||L.only?'':'<canvas id="strip" role="img" aria-label="Light rhythm over 20 seconds"></canvas>'}<p>${L.only?'A radar beacon, with no light of its own':esc(plain(L.k,L))}</p>
  ${L.racon?`<p>Racon ${L.racon} (<span style="white-space:nowrap">${code(L.racon)}</span>): a radar beacon. When a ship’s radar pulse reaches it, it answers, and this Morse letter appears on the radar screen just beyond it.${L.season?` ${esc(L.season)}`:''}</p><button id="crad">See it on radar</button>`:''}
+ ${L.rb?`<p>Radiobeacon: <b style="white-space:nowrap">${sig(L.rb.code)}</b> on ${L.rb.kc} kilocycles, ${L.rb.on} seconds on and ${180-L.rb.on} off. In fog, ships found its direction by radio.${L.rb.df=='*'?' Its radio and fog signals were timed together, so ships could also work out their distance.':''}</p><button id="crx">Open the radio room</button>`:''}
  ${BUOY[L.bt]?`<canvas id="bpic" role="img" aria-label="Drawing of the buoy beside a person in a skiff"></canvas><p class="small">${esc(match(L))}</p>`:''}
  ${S?`<canvas id="fstrip" role="img" aria-label="Fog signal rhythm over 60 seconds"></canvas><p>Fog signal: ${L.fog?esc(L.fog[0].toLowerCase()+L.fog.slice(1).replace(': ',', ')):KIND[S.k]+(S.k=='horn'?`, ${S.q.length>2?S.q.length/2+' blasts':'one '+S.q[0]+'-second blast'} every ${+S.P.toFixed(1)} seconds`:'')}.</p><button id="chorn" aria-pressed="${!!keep}">${keep?'Stop the sound':'Hear the fog signal'}</button>`:L.fog?`<p>Fog signal: ${esc(L.fog)}.</p>`:''}
  <dl>${L.dark||L.only?'':`<dt>As listed</dt><dd>${esc(L.c||'Not given')}</dd>`}${L.h?`<dt>Height</dt><dd>${+L.h} ft above water</dd>`:''}${L.r?`<dt>Range</dt><dd>${+L.r} miles</dd>`:''}${L.cp?`<dt>Candlepower</dt><dd>${(+L.cp).toLocaleString('en-US')}</dd>`:''}${L.lit?`<dt>${L.page?'Established':'First lit'}</dt><dd>${+L.lit}</dd>`:''}${L.n?`<dt>${L.ca?'Canadian list no.':'Light List no.'}</dt><dd>${+L.n}${L.page?`, page ${+L.page}`:''}</dd>`:''}<dt>Position</dt><dd>${d(L.y,'N','S')}, ${d(L.x,'E','W')}</dd></dl>
@@ -465,6 +519,7 @@ function pick(L){const S=L&&signal(L),keep=play&&S;sel=L;play=keep?L:null;const 
  const stand=(rs,o)=>{let best=null;const was=[ship.x,ship.y];for(const r of rs){for(let b=0;b<360&&!best;b+=20){const x=L.x+Math.sin(b*R)*r/NM/Math.cos(L.y*R),y=L.y+Math.cos(b*R)*r/NM;if(!afloat(x,y))continue;ship.x=x;ship.y=y;near.t=-9;scan(0);if(!near.hid.has(L))best=[x,y]}if(best)break}
    if(!best){[ship.x,ship.y]=was;near.t=-9;return false}
    [ship.x,ship.y]=best;ship.path=null;ship.on=false;$('go').textContent='Sail';$('voy').value=VOY.length-1;ship.h=(vec(L.x,L.y)[1]+o)%360;ship.look=-o;near.t=-9;return true};
+ if($('crx'))$('crx').onclick=()=>radio(true);
  if($('crad'))$('crad').onclick=()=>{const far=vec(L.x,L.y)[0];if((view=='map'||far>9||near.hid.has(L))&&!stand([3,2.6,3.4,4,5,2,1.4,1,.7,.5,.3,.2],28))return;if(view=='map')show('deck');radar(true);const d=vec(L.x,L.y)[0];rr=RNG.findIndex(q=>q>=d+2.75);if(rr<0)rr=RNG.length-1;rsay=L;L.rp=45-performance.now()/1000%45;$('rng').textContent=RNG[rr]+' nm';if(innerWidth>700)pick(L);else pick(null)};
  if($('cgo'))$('cgo').onclick=()=>{if(view=='map'){if(stand(BUOY[L.bt]?[.035,.08,.2,.5]:[3,2,1.2,4.5],BUOY[L.bt]?24:0)){show('deck');pick(L)}}
   else ship.look=vec(L.x,L.y)[1]-ship.h}}
@@ -518,6 +573,151 @@ function scope(t){const c=$('ppi'),[g,W]=fit(c);if(!W)return;const dpr=Math.min(
  g.restore();g.strokeStyle='#5f8f70';g.lineWidth=1;g.beginPath();g.arc(C,C,rad,0,7);g.stroke();g.fillStyle='#9fc9ad';g.font="11px 'Libre Franklin',sans-serif";g.textAlign='center';g.textBaseline='middle';
  for(let b=0;b<360;b+=30)g.fillText(b?b:'N',C+Math.sin(b*R)*(rad+9),C-Math.cos(b*R)*(rad+9));g.textBaseline='alphabetic'}
 
+/* ---------- radio room, 1931: direction finding on the lighthouses' radiobeacons ----------
+ Stations, frequencies, signals, power and times are from pages 255 to 259 of the 1931 Light List. A loop hears nothing from a station
+ that lies square to its flat side: that quiet spot gives the bearing. The list does not say which minute each station had, nor how far
+ each was heard; the order of turns and the ranges below are our estimates. */
+const LAKES=[['Southern Lake Michigan',-88.15,41.5,-85.9,44.35],['Northern Lake Michigan',-88.1,43.8,-84.7,46.2],['Western Lake Superior',-92.35,46.4,-87.9,48.45],['Eastern Lake Superior',-89.1,46.2,-84.4,48.5],['Lake Huron',-84.8,42.9,-79.8,46.3],['Lake Erie',-83.5,41.3,-78.7,43.1]];
+const DOT=.13,rx={tab:'learn',kc:288,ang:20,sense:false,st:null,heard:new Map(),log:[],ship:null,box:LAKES[0],mark:null,shown:false,step:0,turned:0,calm:0,hold:0,tape:[],peak:0,g:null,say:'',err:new Map()};
+let beac=[];const rxOpen=()=>!$('rx').hidden,sig=c=>c.replace(/-/g,'–').replace(/\./g,'·').split(' ').map(w=>[...w].join(' ')).join('   ');
+function rxload(list){beac=list.map(b=>{const t=[];let u=0;const key=m=>{for(const w of m.split(' ')){for(const c of w){const d=c=='-'?3*DOT:DOT;t.push([u,u+d]);u+=d+DOT}u+=3*DOT}u+=4*DOT};
+  if(b.on==75){key(b.code);key(b.code);const e=u;for(let i=0;i<Math.max(2,Math.round(e/1.6));i++){t.push([u,u+1.25]);u+=1.6}u+=.5}else key(b.code);return{...b,t,len:u,reach:b.p=='B'?120:70}});
+ for(const b of beac){const l=eras[1]?.lights.find(l=>l.n===b.n);if(l)l.rb=b}}
+const course=(a,b)=>(Math.atan2(b.x-a.x,my(b.y)-my(a.y))/R+360)%360,miles=(a,b)=>Math.hypot((a.x-b.x)*Math.cos((a.y+b.y)/2*R),a.y-b.y)*NM,dev=(a,b)=>((a-b+540)%360)-180;
+const seen=b=>course(rx.ship,b)+(rx.err.get(b.n)||0),strong=b=>{const d=miles(rx.ship,b);return d>b.reach?0:.28+.72*(1-d/b.reach)};
+/* which station is on the air on this frequency now, and is its key down */
+function airing(t){const T=$('real').checked?60:10,near=beac.filter(b=>Math.abs(b.kc-rx.kc)<1.5&&strong(b)>0);if(rx.st&&!$('real').checked&&near.includes(rx.st))return[rx.st,t];
+ let best=null,v=0;for(const b of near){const u=((t-b.turn*T)%(3*T)+3*T)%(3*T);if(u<b.on/60*T&&strong(b)>v){best=b;v=strong(b)}if(u<b.on/60*T&&best==b)best.u=u}return best?[best,best.u]:[null,0]}
+const keyed=(b,u)=>{u%=b.len;return b.t.some(([a,c])=>u>=a&&u<c)};
+const catches=b=>rx.sense?(1+Math.cos(dev(rx.ang,seen(b))*R))/2:Math.abs(Math.sin(dev(rx.ang,seen(b))*R));
+/* headphones: one steady tone that is keyed, over a little static */
+function phones(v,hiss){if(!ac||ac.state!='running')return;if(!rx.g){const g=ac.createGain(),o=ac.createOscillator(),o2=ac.createOscillator(),g2=ac.createGain(),h=ac.createGain(),n=ac.createBufferSource(),f=ac.createBiquadFilter();g.gain.value=h.gain.value=0;o.frequency.value=820;o2.frequency.value=1640;g2.gain.value=.18;o.connect(g);o2.connect(g2);g2.connect(g);g.connect(out);n.buffer=noise;n.loop=true;f.type='bandpass';f.frequency.value=1500;f.Q.value=.6;n.connect(f);f.connect(h);h.connect(out);o.start();o2.start();n.start();rx.g=g;rx.h=h}
+ const on=$('rxsnd').checked&&!document.hidden;rx.g.gain.setTargetAtTime(on?v*.34:0,ac.currentTime,.006);rx.h.gain.setTargetAtTime(on?hiss:0,ac.currentTime,.05)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&rx.g){rx.g.gain.setTargetAtTime(0,ac.currentTime,.01);rx.h.gain.setTargetAtTime(0,ac.currentTime,.01)}});
+
+/* ---- setting up a position ---- */
+function place(box,at,err){rx.box=box;rx.ship=at;rx.log=[];rx.mark=null;rx.shown=false;rx.st=null;rx.heard.clear();rx.err=new Map(beac.map(b=>[b.n,err*Math.max(-1.9,Math.min(1.9,(Math.random()+Math.random()+Math.random()-1.5)*2))]));rx.ang=Math.round(Math.random()*359);rx.heading=Math.round(Math.random()*35)*10;rows();logs()}
+const crossing=a=>{let m=0;for(const p of a)for(const q of a)m=Math.max(m,Math.abs(Math.sin(dev(course(rx.ship,p),course(rx.ship,q))*R)));return m};
+function anywhere(box){const was=rx.ship;for(let i=0;i<900;i++){const x=box[1]+(.12+.76*Math.random())*(box[3]-box[1]),y=box[2]+(.1+.8*Math.random())*(box[4]-box[2]);if(!afloat(x,y))continue;rx.ship={x,y};const a=beac.filter(b=>strong(b)>0&&inbox(b,box));if(a.length>2&&crossing(a)>.6&&Math.min(...a.map(b=>miles(rx.ship,b)))>6){const s=rx.ship;rx.ship=was;return s}}rx.ship=was;return{x:-87.05,y:43.35}}
+const inbox=(b,q)=>b.x>q[1]&&b.x<q[3]&&b.y>q[2]&&b.y<q[4];
+
+/* ---- the guided lesson ---- */
+const heardNow=()=>[...rx.heard].filter(([,t])=>last-t<14).map(([b])=>b);
+const STEP=[
+ {say:()=>'It is 1931 and you are somewhere on Lake Michigan in thick fog. You can’t see a single light. But some lighthouses also have a radio transmitter, and radio goes straight through fog. Let’s find out where you are.',btn:'Put on the headphones'},
+ {say:()=>'Turn the tuning to <b>302 kilocycles</b>. You’ll hear dots and dashes, and see them on the strip under the dial. If you hear only hiss, wait: the stations take turns.',ok:()=>rx.kc==302&&heardNow().length},
+ {say:()=>'Three lighthouses share 302. Each sends its own signal while the other two stay quiet. Match what you hear to the <b>Radiobeacon list</b> and click that row.',ok:()=>rx.st},
+ {say:()=>`That’s <b>${rx.st?.name}</b>. Its signal will keep coming while you work. Now drag the dial and turn the loop <b>all the way round</b>. Listen to what happens to the loudness.`,enter:()=>rx.turned=0,ok:()=>rx.turned>330},
+ {say:()=>'It faded twice, at opposite sides. The loop is deaf to a station that lies square to its flat side. Those quiet spots are much sharper than the loud ones, so that’s what sailors used. <b>Find a quiet spot</b>, and rock back and forth across it to get the middle.',enter:()=>rx.calm=0,ok:()=>rx.calm>1.1},
+ {say:()=>'Good. The sight wire now lies along the line to the station. But which way, toward the red end or the white end? Press <b>Which end?</b> It makes the loop hear one side only. Turn until the signal is <b>loudest</b>: then the red end points at the station.',ok:()=>rx.sense&&rx.st&&Math.cos(dev(rx.ang,seen(rx.st))*R)>.94},
+ {say:()=>'The red end points at the station. That loud spot is too broad to measure by, so press <b>Which end?</b> again to turn it off, settle on the quiet spot near here, and press <b>Take bearing</b>.',ok:()=>rx.log.length},
+ {say:()=>`There’s your line, drawn back from ${rx.log[0]?.b.name}. You are somewhere along it, but one bearing can’t say where. You need a second line that crosses it. Stay on 302 for another station, or try <b>286</b> for Milwaukee. Identify it, find its quiet spot, and take the bearing.`,ok:()=>rx.log.length>1},
+ {say:()=>'The lines cross. <b>Click the chart where they meet</b> to mark your position.',ok:()=>rx.mark},
+ {say:()=>'Now let the fog lift and see how close you came.',btn:'Show where I am'},
+ {say:()=>result()+' Try a third bearing next time: three lines make a small triangle, and its size warns you how far to trust the fix.',btn:'Practice on my own'}];
+function coach(force){let h='',b=[];if(rx.tab=='learn'){const s=STEP[rx.step];h=`<span class="st">Step ${rx.step+1} of ${STEP.length}</span>${rx.say?rx.say+'<br>':''}${s.say()}`;if(s.btn)b.push([s.btn,()=>{wake();if(rx.step==9)rx.shown=true;if(rx.step==10)return tab('try');next()}]);if(rx.step==8&&rx.mark)b.push(['Next',next])}
+ else if(rx.tab=='try'){h=rx.say||(rx.shown?result():rx.log.length<2?'Work out where you are. Take bearings on at least two stations, then click the chart where the lines cross.':rx.mark?'Marked. You can still move the mark, or take a third bearing to check.':'Click the chart where the lines cross to mark your position. A third bearing makes it safer.');if(rx.mark&&!rx.shown)b.push(['Show where I am',()=>{rx.shown=true;rx.say='';coach(1)}]);if(rx.shown)b.push(['New position',fresh])}
+ if(!force&&h==rx.last)return;rx.last=h;$('csay').innerHTML=h;$('cact').replaceChildren(...b.map(([t,f],i)=>{const e=document.createElement('button');e.textContent=t;e.onclick=f;if(!i)e.className='main';return e}))}
+function next(){rx.step=Math.min(STEP.length-1,rx.step+1);rx.say='';STEP[rx.step].enter?.();coach(1)}
+function result(){const d=miles(rx.ship,rx.mark)*1.15078,f=d<10?d.toFixed(1):Math.round(d),q=rx.log.map(l=>Math.abs(dev(l.a,course(rx.ship,l.b)))),w=q.map(v=>Math.min(v,180-v)),m=Math.max(...w),l=rx.log[w.indexOf(m)];
+ return`You were <b>${f} miles</b> from your mark. ${d<3?'Any captain would have been pleased with that.':d<8?'Good enough to know which lights to listen for next.':'That’s a wide miss.'} ${m>6?`The bearing on ${esc(l.b.name)} was ${Math.round(m)}° out. Check you picked the right station and settled in the middle of the quiet spot.`:`Your largest error was ${m.toFixed(1)}°. Even a good set could be 2° out, and at 50 miles 2° is almost 2 miles.`}`}
+function fresh(){const i=+$('lake').value||0;rx.say='';if(i>=LAKES.length){const s={x:ship.x,y:ship.y},q=LAKES.find(q=>inbox(s,q));if(!q){rx.say='Your ship isn’t on a stretch of water with three radiobeacons. Lake Ontario had only one. Here is another position instead.';$('lake').value=0;place(LAKES[0],anywhere(LAKES[0]),1.1)}else place(q,s,1.1)}else place(LAKES[i],anywhere(LAKES[i]),1.1);coach(1)}
+
+/* ---- lists ---- */
+function rows(){const near=beac.filter(b=>inbox(b,rx.box)).sort((a,b)=>a.kc-b.kc||a.turn-b.turn);$('blist').innerHTML=near.map(b=>`<button class="brow${rx.st==b?' on':''}" data-n="${b.n}" aria-pressed="${rx.st==b}"><span>${b.kc}</span><i>${sig(b.code)}</i><span>${esc(b.name)}</span></button>`).join('')}
+$('blist').onclick=e=>{const k=e.target.closest('.brow');if(!k)return;const b=beac.find(q=>q.n==k.dataset.n),h=heardNow();if(rx.st==b){rx.st=null;rx.say='';rows();coach(1);return}
+ if(Math.abs(b.kc-rx.kc)>1){rx.say=`${esc(b.name)} sends on ${b.kc} kilocycles. You’re tuned to ${rx.kc}.`;rx.nag=last}
+ else if(!h.includes(b)){rx.say=h.length?`Not that one. You’re hearing <b>${sig(h[h.length-1].code)}</b>.`:'Nothing heard from it yet. Wait for its turn.';rx.nag=last}
+ else{rx.st=b;rx.say='';rx.calm=0;rows()}coach(1)};
+function logs(){$('blog').innerHTML=rx.log.map((l,i)=>`<div class="lrow"><span>${esc(l.b.name)}</span><span>${String(l.a).padStart(3,'0')}°</span><button data-i="${i}" aria-label="Remove this bearing">×</button></div>`).join('')||'<p>None yet.</p>'}
+$('blog').onclick=e=>{const i=e.target.dataset.i;if(i==null)return;rx.log.splice(+i,1);logs();coach(1)};
+$('take').onclick=()=>{rx.nag=last;if(!rx.st)rx.say='First find out which station you hear: click its row in the list.';else if(rx.sense)rx.say='Turn <b>Which end?</b> off first. The loud spot is too broad to measure by.';else if(Math.abs(Math.sin(dev(rx.ang,seen(rx.st))*R))>.3)rx.say='It’s still loud there. Turn the loop until the signal almost disappears.';
+ else{rx.log=rx.log.filter(l=>l.b!=rx.st);rx.log.push({b:rx.st,a:Math.round(rx.ang)%360});rx.st=null;rx.heard.clear();rx.say='';rx.nag=0;rows();logs()}coach(1)};
+$('sense').onclick=()=>{rx.sense=!rx.sense;$('sense').setAttribute('aria-pressed',rx.sense)};
+$('kc').oninput=e=>{rx.kc=+e.target.value;if(rx.st&&Math.abs(rx.st.kc-rx.kc)>1){rx.st=null;rows()}rx.heard.clear();$('kcn').textContent=rx.kc+' kilocycles'};
+const swing=d=>{rx.ang=(rx.ang+d+720)%360;rx.turned+=Math.abs(d)};$('lm').onclick=()=>swing(-1);$('lp').onclick=()=>swing(1);
+{const c=$('loop');let p=null;const at=e=>{const r=c.getBoundingClientRect();return Math.atan2(e.clientX-r.left-r.width/2,-(e.clientY-r.top-r.height/2))/R};c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);p=at(e);wake()};c.onpointermove=e=>{if(p===null)return;const q=at(e);swing(dev(q,p));p=q};c.onpointerup=c.onpointercancel=()=>p=null;
+ c.onkeydown=e=>{const d={ArrowLeft:-1,ArrowDown:-1,ArrowRight:1,ArrowUp:1,PageDown:-10,PageUp:10}[e.key];if(d){swing(d);e.preventDefault()}}}
+$('hint').onclick=()=>{const b=beac.filter(b=>inbox(b,rx.box)&&strong(b)>0&&!rx.log.some(l=>l.b==b)).sort((p,q)=>strong(q)-strong(p))[0];rx.say=b?`Your strongest station is <b>${esc(b.name)}</b>. Tune to ${b.kc} and listen for <b>${sig(b.code)}</b>.`:'You have every station you can hear. Mark your position.';rx.nag=last+9;coach(1)};
+$('newp').onclick=fresh;$('lake').onchange=fresh;
+
+/* ---- pictures ---- */
+function drawloop(t){const c=$('loop'),[g,W]=fit(c);if(!W)return;const C=W/2,P=C-4;g.clearRect(0,0,W,W);g.fillStyle='#e9dfc6';g.beginPath();g.arc(C,C,P,0,7);g.fill();g.fillStyle='#151a20';g.beginPath();g.arc(C,C,P-34,0,7);g.fill();
+ g.textAlign='center';g.textBaseline='middle';for(let a=0;a<360;a+=5){const s=Math.sin(a*R),k=-Math.cos(a*R),l=a%10?5:9;g.strokeStyle='#4b4234';g.lineWidth=a%30?1:1.8;g.beginPath();g.moveTo(C+s*(P-2),C+k*(P-2));g.lineTo(C+s*(P-2-l),C+k*(P-2-l));g.stroke();if(a%30==0){g.fillStyle='#2c261c';g.font="600 13px 'Libre Franklin',sans-serif";g.fillText({0:'N',90:'E',180:'S',270:'W'}[a]||a,C+s*(P-22),C+k*(P-22))}}
+ const q=P-38;g.save();g.translate(C,C);
+ // the ship, from above
+ g.save();g.rotate(rx.heading*R);g.fillStyle='#262d36';g.beginPath();g.moveTo(0,-q*.62);g.quadraticCurveTo(q*.19,-q*.4,q*.17,-q*.1);g.lineTo(q*.17,q*.5);g.quadraticCurveTo(0,q*.66,-q*.17,q*.5);g.lineTo(-q*.17,-q*.1);g.quadraticCurveTo(-q*.19,-q*.4,0,-q*.62);g.fill();g.restore();
+ const learn=rx.tab=='learn'&&rx.step>2&&rx.step<7&&rx.st; // in the lesson, show the radio waves coming in
+ if(learn){g.save();g.rotate(seen(rx.st)*R);g.beginPath();g.rect(-q,-q,2*q,2*q);g.clip();for(let i=0;i<5;i++){const y=-q+((t*26+i*q/2.5)%(q*2));g.strokeStyle=`rgba(120,180,230,${.5*(1-(y+q)/(2*q))})`;g.lineWidth=2;g.beginPath();g.moveTo(-26,y);g.lineTo(26,y);g.stroke()}g.restore()}
+ g.rotate(rx.ang*R);
+ if($('lobes').checked){g.fillStyle='rgba(230,103,171,.2)';g.strokeStyle='rgba(230,103,171,.55)';g.lineWidth=1.2;g.beginPath();for(let a=0;a<=360;a+=4){const r=q*.82*(rx.sense?(1+Math.cos(a*R))/2:Math.abs(Math.sin(a*R)));g.lineTo(Math.sin(a*R)*r,-Math.cos(a*R)*r)}g.fill();g.stroke()}
+ // sight wire, red end and white end, and the loop seen edge-on from above
+ g.lineWidth=2;g.strokeStyle='#f1ede4';g.beginPath();g.moveTo(0,0);g.lineTo(0,P-8);g.stroke();g.strokeStyle='#ff5a48';g.lineWidth=2.4;g.beginPath();g.moveTo(0,0);g.lineTo(0,-P+10);g.stroke();g.fillStyle='#ff5a48';g.beginPath();g.moveTo(0,-P+2);g.lineTo(6,-P+15);g.lineTo(-6,-P+15);g.fill();
+ const b=g.createLinearGradient(0,-5,0,5);b.addColorStop(0,'#f0cf86');b.addColorStop(1,'#8b6a2c');g.fillStyle=b;g.fillRect(-q*.5,-4.5,q,9);g.beginPath();g.arc(0,0,8,0,7);g.fill();g.restore();g.textBaseline='alphabetic';
+ $('ang').textContent=String(Math.round(rx.ang)%360).padStart(3,'0')+'°';c.setAttribute('aria-valuenow',Math.round(rx.ang)%360)}
+function drawtape(t){const[g,W,H]=fit($('tape'));if(!W)return;g.clearRect(0,0,W,H);g.fillStyle='#2b2a30';g.fillRect(0,H/2-.5,W,1);const S=8,w=Math.max(1.5,W/S/50);for(const[u,v,z]of rx.tape){const x=W-(t-u)/S*W;const h=Math.max(z*H*.5,v*H*.9);g.fillStyle=v>.02?'#f1ede4':'#55525a';g.fillRect(x,H/2-h/2,w,Math.max(1,h))}g.fillStyle='#e667ab';g.fillRect(W-2,0,2,H)}
+function plotview(W,H){const q=rx.box,k=Math.min(W/(q[3]-q[1]),H/(my(q[4])-my(q[2]))),x=(q[1]+q[3])/2,y=(my(q[2])+my(q[4]))/2;return{k,X:v=>(v-x)*k+W/2,Y:v=>H/2-(my(v)-y)*k,un:(a,b)=>({x:(a-W/2)/k+x,y:ila(y-(b-H/2)/k)})}}
+function drawplot(t){const[g,W,H]=fit($('plot'));if(!W)return;const v=plotview(W,H),{X,Y}=v;g.fillStyle='#211f22';g.fillRect(0,0,W,H);const poly=ps=>{g.beginPath();for(const p of ps){if(X(p.box[1])<0||X(p.box[0])>W||Y(p.box[3])>H||Y(p.box[2])<0)continue;p.forEach((a,i)=>i?g.lineTo(X(a[0]),Y(a[1])):g.moveTo(X(a[0]),Y(a[1])));g.closePath()}g.fill();g.stroke()};
+ g.lineWidth=1;g.strokeStyle='#56515a';g.fillStyle='#0e131a';poly(shore.L[1]);g.fillStyle='#211f22';poly(shore.I[1]);
+ for(const l of rx.log){const a=(l.a+180)*R,x=X(l.b.x),y=Y(l.b.y),F=W+H,ray=(u,s)=>[x+Math.sin(u)*F*s,y-Math.cos(u)*F*s],w=2*R;
+  for(const s of[1,-1]){g.fillStyle='rgba(230,103,171,.1)';g.beginPath();g.moveTo(x,y);g.lineTo(...ray(a-w,s));g.lineTo(...ray(a+w,s));g.fill()}g.strokeStyle='#e667ab';g.lineWidth=1.6;g.beginPath();g.moveTo(...ray(a,-1));g.lineTo(...ray(a,1));g.stroke()}
+ g.font="13px 'Libre Franklin',sans-serif";g.textBaseline='middle';for(const b of beac){if(!inbox(b,rx.box))continue;const x=X(b.x),y=Y(b.y),on=b==rx.st;g.strokeStyle='#e667ab';g.lineWidth=on?2.4:1.3;g.beginPath();g.arc(x,y,on?9:6,0,7);g.stroke();g.fillStyle='#fff4d6';g.beginPath();g.arc(x,y,2.2,0,7);g.fill();const w=g.measureText(b.name).width,left=x+w+16>W;g.textAlign=left?'right':'left';g.fillStyle='#e2ddd3';g.fillText(b.name,x+(left?-12:12),y)}
+ if(rx.mark){const x=X(rx.mark.x),y=Y(rx.mark.y);g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(x,y,8,0,7);g.moveTo(x-14,y);g.lineTo(x+14,y);g.moveTo(x,y-14);g.lineTo(x,y+14);g.stroke()}
+ if(rx.shown){const x=X(rx.ship.x),y=Y(rx.ship.y);if(rx.mark){g.setLineDash([4,4]);g.strokeStyle='#8fd4a5';g.beginPath();g.moveTo(x,y);g.lineTo(X(rx.mark.x),Y(rx.mark.y));g.stroke();g.setLineDash([])}g.save();g.translate(x,y);g.rotate(rx.heading*R);g.fillStyle='#8fd4a5';g.beginPath();g.moveTo(0,-11);g.lineTo(6,8);g.lineTo(-6,8);g.fill();g.restore();g.textAlign='left';g.fillStyle='#8fd4a5';g.fillText('Your ship',x+12,y+14)}
+ g.textBaseline='alphabetic'}
+$('plot').onclick=e=>{if(rx.log.length<2){rx.say='You need two lines first. One bearing only says you are somewhere along a line.';rx.nag=last;coach(1);return}if(rx.shown)return;const r=$('plot').getBoundingClientRect();rx.mark=plotview(r.width,r.height).un(e.clientX-r.left,e.clientY-r.top);rx.say='';coach(1)};
+
+/* ---- distance by radio and fog horn ---- */
+const ft={on:false,d:3,t0:0,start:0,sec:0,horn:null,n:0};const SND=4.78; // seconds a mile, in air at 50 degrees
+function dnew(){ft.d=.8+Math.random()*4;ft.on=false;ft.start=ft.sec=0;$('dsec').textContent='0.0';$('dwat').disabled=true;$('dwat').textContent='Dash ended: start watch'}
+$('dgo').onclick=()=>{wake();if(ft.horn){ft.horn.disconnect();ft.horn=null}dnew();const b=beac.find(b=>b.n==$('dst').value);ft.b=b;ft.t0=last;const k=Math.ceil(2.4/b.len);ft.lead=.8+k*b.len;ft.end=ft.lead+3;ft.on=true;$('dwat').disabled=false;
+ $('dsay').textContent='Listen for the station’s signal, then one long dash. Press the button the moment the dash stops.';
+ if(ac&&$('rxsnd').checked){const S=eras[1].lights.find(l=>l.n==b.n),sg=signal(S)||{k:'diaphone',inch:0},f=ac.createBiquadFilter(),g=ac.createGain();f.type='lowpass';f.frequency.value=500+4500*Math.exp(-ft.d*.5);g.gain.value=.95-.12*ft.d;f.connect(g);g.connect(out);ft.horn=g;const T=ac.currentTime+ft.end+ft.d*SND;voice(sg,f,T,5);voice(sg,f,T+6,1)}};
+$('dwat').onclick=()=>{if(!ft.start){ft.start=last;$('dwat').textContent='I hear the horn: stop';$('dsay').textContent='Now wait for the fog signal.';if(last-ft.t0<ft.end-.25)$('dsay').textContent='A little early: the dash was still sounding. Carry on, or wait for the next signal.';return}
+ ft.sec=last-ft.start;ft.start=0;ft.done=true;$('dwat').disabled=true;$('dwat').textContent='Dash ended: start watch';const m=ft.sec/5,s=ft.sec.toFixed(1);$('dsec').textContent=s;const late=last-ft.t0-ft.end-ft.d*SND;
+ $('dsay').innerHTML=late<-.3?`You stopped the watch before the horn reached you. Wait for the next signal and try again.`:`${s} seconds ÷ 5 = <b>${m.toFixed(1)} miles</b>. You were really <b>${ft.d.toFixed(1)} miles</b> from ${esc(ft.b.name)}. ${Math.abs(m-ft.d)<.25?'That’s as good as the method gets.':'Quick fingers help: each second late adds a fifth of a mile.'} The next signal will find you at a new distance.`};
+function drawdist(t){const[g,W,H]=fit($('dpic'));if(!W)return;const y=H*.78,x0=W*.1,x1=W*.9,u=ft.on?t-ft.t0:-1,b=ft.b||beac.find(b=>b.n==$('dst').value);let q=g.createLinearGradient(0,0,0,H);q.addColorStop(0,'#1a1f25');q.addColorStop(1,'#2c3238');g.fillStyle=q;g.fillRect(0,0,W,H);g.fillStyle='#10161c';g.fillRect(0,y,W,H-y);
+ const dash=u>=ft.lead&&u<ft.end,code=u>=.8&&u<ft.lead&&b&&keyed(b,u-.8),trip=ft.d*SND,ho=s=>s>=0&&s<5||s>=6&&s<7;
+ // lighthouse with its aerial, and the ship
+ g.fillStyle='#8b8f92';g.beginPath();g.moveTo(x0-9,y);g.lineTo(x0-6,y-H*.38);g.lineTo(x0+6,y-H*.38);g.lineTo(x0+9,y);g.fill();g.fillStyle='#c9473c';g.fillRect(x0-8,y-H*.46,16,H*.08);g.strokeStyle='#8b8f92';g.lineWidth=1.5;g.beginPath();g.moveTo(x0-34,y);g.lineTo(x0-34,y-H*.58);g.moveTo(x0+34,y);g.lineTo(x0+34,y-H*.58);g.stroke();g.strokeStyle=code||dash?'#9fd0ff':'#5b6066';g.beginPath();g.moveTo(x0-34,y-H*.58);g.quadraticCurveTo(x0,y-H*.53,x0+34,y-H*.58);g.stroke();
+ g.fillStyle='#3c434b';g.beginPath();g.moveTo(x1-46,y-10);g.lineTo(x1+46,y-10);g.lineTo(x1+38,y+5);g.lineTo(x1-38,y+5);g.fill();g.fillRect(x1-34,y-24,18,14);g.strokeStyle='#d6a75a';g.lineWidth=2;g.strokeRect(x1-32,y-38,14,13);
+ if(code||dash){g.strokeStyle=dash?'rgba(159,208,255,.75)':'rgba(159,208,255,.45)';g.lineWidth=dash?2.5:1.5;for(let i=0;i<7;i++){const r=(i+t*3%1)/7*(x1-x0);g.beginPath();g.arc(x0,y-H*.56,r,-.5,.42);g.stroke()}}
+ const s=u-ft.end;if($('dsee').checked&&u>0)for(let i=0;i<14;i++){const e=s-i*.5;if(s<0||!ho(i*.5)||e<0)continue;const r=e/trip*(x1-x0);if(r>x1-x0+30)continue;g.strokeStyle=`rgba(241,237,228,${.8-i*.045})`;g.lineWidth=2;g.beginPath();g.arc(x0,y-H*.3,r,-.34,.34);g.stroke()}
+ g.font="600 14px 'Libre Franklin',sans-serif";g.textAlign='center';if(b){g.fillStyle='#d9d4ca';g.fillText(b.name,Math.max(x0,g.measureText(b.name).width/2+8),H-10);g.fillText('You',x1,H-10)}
+ const tag=(on,txt,x,c)=>{if(!on)return;g.fillStyle=c;g.fillText(txt,x,24)};tag(code||dash,dash?'Radio: long dash':'Radio',x1-10,'#9fd0ff');tag(s>=0&&ho(s),'Fog signal sounding',x0+W*.1,'#f1ede4');tag(u>0&&ho(s-trip),'You hear the horn',x1-16,'#fff');
+ if(ft.start)$('dsec').textContent=(t-ft.start).toFixed(1);phones(dash||code?.8:0,.03);if(u>ft.end+trip+9){ft.on=false;if(ft.start){ft.start=0;$('dwat').disabled=true;$('dwat').textContent='Dash ended: start watch';$('dsay').textContent='The horn has come and gone. Wait for the next signal to try again.'}}}
+
+/* ---- page of history ---- */
+$('rxhow').innerHTML=`<div><h3 style="margin-top:0!important">Why lighthouses had radio</h3><p>Fog hides the strongest light, and a fog horn carries only a few miles and plays tricks with direction. Radio is not stopped by fog. A lighthouse with a transmitter could be found from far beyond the reach of its lamp.</p>
+<h3>Why the quiet spot</h3><p>The direction finder was a coil of wire about four feet square above the pilothouse, turned by a hand wheel. Radio waves reaching it edge-on give a strong signal. Waves reaching it flat-on push equally on both sides and cancel, so the headphones go quiet. Near the loudest position a few degrees make no difference you can hear. Near the quiet one, a degree or two does. So the navigator listened for silence and rocked the wheel across it to find the middle.</p>
+<h3>Taking turns</h3><p>In 1931 the Great Lakes had 36 radiobeacons. Most sent for one minute and then stayed silent for two, so three stations could share a frequency. In fog they ran without stopping. In clear weather the U.S. stations sent only in the last 15 minutes of each hour, so navigators could practice and check their sets. The five Canadian stations sent longer signals that began with the letters V G, then a letter of their own.</p>
+<h3>How good was it?</h3><p>In January 1927 <i>Marine Review</i> reported that Captain Colson of the steamer <i>Quincy A. Shaw</i> had taken bearings at 5 to 215 miles with errors of a degree at most, and called two degrees a fair figure for a bearing properly taken. In August 1934 it was more careful: two to four degrees, depending on how lately the set had been checked. Steel booms and stays near the loop could bend a bearing.</p>
+<h3>Danger of trusting it too well</h3><p>Steering straight for a radiobeacon was easy, and that was the trouble. In May 1934 a liner homing on the Nantucket lightship ran it down in fog.</p>
+<h3>What is real here</h3><p>The stations, frequencies, signals, power and minutes on and off come from the 1931 Light List, as does the rule of five for distance. What the list leaves out is estimated: the order in which stations took turns, how far each could be heard, the speed of the code and the sound of the set. Each bearing here has a small error of its own, as it did then. Turns are shortened to ten seconds unless you ask for real ones.</p>
+<h3>The 36 radiobeacons of 1931</h3><div class="tw"><table id="rtab"></table></div><p class="small">B is 100 to 200 watts, C is under 100. A star marks a station where the radio dash and fog signal were timed together. Sources: Light List, Great Lakes, 1931, pages 255 to 259; F. A. Kolster and F. W. Dunmore, <a href="https://nvlpubs.nist.gov/nistpubs/ScientificPapers/nbsscientificpaper428vol17p529_A2b.pdf" style="color:inherit">The Radio Direction Finder and Its Application to Navigation</a>, 1922; Marine Review, <a href="https://images.maritimehistoryofthegreatlakes.ca/126699/page/70" style="color:inherit">January 1927</a> and <a href="https://images.maritimehistoryofthegreatlakes.ca/126787/page/18" style="color:inherit">August 1934</a>.</p></div><figure><canvas id="howpic" role="img" aria-label="Two loops seen from above. Edge-on to the waves, its two sides are pushed differently and the signal is strong. Flat-on, both sides are pushed alike and cancel."></canvas><figcaption>The loop from above, with radio waves passing from left to right. Only the <b>difference</b> between its two sides reaches the headphones. Wave and loop are not to scale.</figcaption></figure>`;
+
+/* two loops in the same wave: the difference between a loop's two sides is what you hear */
+function drawhow(t){const c=$('howpic'),[g,W,H]=fit(c);if(!W)return;g.clearRect(0,0,W,H);const u=still?1:t*2.2,w=W/2,wl=w*.62,f=x=>Math.sin(x/wl*6.283-u);g.textAlign='center';
+ [[0,'Edge-on: loud'],[1,'Flat-on: quiet']].forEach(([i,name])=>{const x0=i*w+8,x1=(i+1)*w-8,cy=H*.44,cx=(x0+x1)/2,a=Math.min(w*.2,H*.24);g.save();g.beginPath();g.rect(x0,H*.15,x1-x0,H*.58);g.clip();for(let x=x0;x<x1;x+=3){const v=f(x-x0);g.fillStyle=v>0?`rgba(120,180,230,${v*.42})`:`rgba(230,103,171,${-v*.3})`;g.fillRect(x,H*.15,3.2,H*.58)}g.restore();
+  const p=i?[[cx,cy-a],[cx,cy+a]]:[[cx-a,cy],[cx+a,cy]];g.strokeStyle='#e3be6e';g.lineWidth=7;g.beginPath();g.moveTo(...p[0]);g.lineTo(...p[1]);g.stroke();
+  for(const[x,y]of p){const v=f(x-x0);g.strokeStyle='#fff';g.fillStyle='#fff';g.lineWidth=2.5;g.beginPath();g.arc(x,y,5,0,7);g.fill();const ox=i?x+16:x,oy=i?y:y-12;/* push on this side: up or down */g.beginPath();g.moveTo(ox,oy);g.lineTo(ox,oy-v*a*.55);g.stroke();g.beginPath();g.moveTo(ox,oy-v*a*.55-Math.sign(v)*6);g.lineTo(ox-5,oy-v*a*.55);g.lineTo(ox+5,oy-v*a*.55);g.fill()}
+  const d=Math.abs(f(p[0][0]-x0)-f(p[1][0]-x0))/2;g.fillStyle='#2b2a30';g.fillRect(x0+w*.1,H*.79,w*.8-16,10);g.fillStyle='#f1ede4';g.fillRect(x0+w*.1,H*.79,(w*.8-16)*d,10);
+  g.font="600 14px 'Libre Franklin',sans-serif";g.fillStyle='#f1ede4';g.fillText(name,cx,H*.09);g.font="13px 'Libre Franklin',sans-serif";g.fillStyle='#b3aea6';g.fillText('In the headphones',cx,H*.94)})}
+function tab(k){rx.tab=k;rx.say='';document.querySelectorAll('#rx [data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab==k));$('rxwork').hidden=k!='learn'&&k!='try';$('rxdist').hidden=k!='dist';$('rxhow').hidden=k!='how';$('area').hidden=k!='try';$('rx').scrollTop=0;if(ft.horn){ft.horn.disconnect();ft.horn=null}ft.on=false;rx.sense=false;$('sense').setAttribute('aria-pressed',false);
+ if(k=='learn'){rx.step=0;$('real').checked=false;rx.kc=288;$('kc').value=288;$('kcn').textContent='288 kilocycles';place(LAKES[0],{x:-87.02,y:43.42},.35)}
+ if(k=='try'){$('lobes').checked=false;fresh()}else $('lobes').checked=true;if(k=='dist'){dnew();ft.b=null;$('dsay').textContent='You don’t know how far off you are. Press the button to wait for the next signal.'}coach(1)}
+function radio(on,k){if(on&&!beac.length)return;$('rx').hidden=!on;if(on){if(!$('rtab').innerHTML){$('rtab').innerHTML='<tr><th>Station</th><th>Kilocycles</th><th>Signal</th><th>Power</th><th>On, off</th></tr>'+[...beac].sort((a,b)=>a.name<b.name?-1:1).map(b=>`<tr><td>${esc(b.name)}${b.df=='*'?' *':''}</td><td>${b.kc}</td><td>${sig(b.code)}</td><td>${b.p}</td><td>${b.on}, ${180-b.on} seconds</td></tr>`).join('');$('lake').innerHTML=[...LAKES.map(q=>q[0]),'Where my ship is now'].map((n,i)=>`<option value="${i}">${n}</option>`).join('');$('dst').innerHTML=beac.filter(b=>b.df=='*').map(b=>`<option value="${b.n}">${esc(b.name)}</option>`).join('')}play=null;tab(k||'learn')}else{if(rx.g)phones(0,0);if(ft.horn){ft.horn.disconnect();ft.horn=null}ft.on=false}}
+document.querySelectorAll('#rx [data-tab]').forEach(b=>b.onclick=()=>{wake();tab(b.dataset.tab)});$('rxx').onclick=()=>radio(false);$('rxb').onclick=()=>radio(!rxOpen());
+/* once a frame while the radio room is open */
+function rxframe(t,dt){if(rx.tab=='how'){phones(0,0);drawhow(t);return}if(rx.tab=='dist'){drawdist(t);return}
+ const idle=rx.tab=='learn'&&!rx.step,[b,u]=idle?[null,0]:airing(t),s=b?strong(b):0,k=b&&keyed(b,u)?1:0,lv=s*(b?catches(b):0)*k,z=.035+.025*Math.random();if(b&&(catches(b)*s>.12||rx.st==b)&&k)rx.heard.set(b,t);
+ phones(lv,idle?0:.045);rx.tape.push([t,lv,z]);while(rx.tape.length&&t-rx.tape[0][0]>8)rx.tape.shift();rx.peak=Math.max(lv,rx.peak*Math.exp(-dt*1.6));
+ if(rx.st&&!rx.sense&&Math.abs(Math.sin(dev(rx.ang,seen(rx.st))*R))<.085)rx.calm+=dt;else rx.calm=0;
+ $('heard').textContent=idle?'':rx.st?`${rx.st.name}: ${rx.peak<.07?'quiet':rx.peak<.25?'faint':rx.peak<.55?'fair':'loud'}`:b&&s?'A station is sending. Which one?':beac.some(q=>Math.abs(q.kc-rx.kc)<1.5&&strong(q)>0)?'Silence between turns…':'Only static on this frequency.';
+ if(rx.say&&rx.nag&&t-rx.nag>7){rx.say='';rx.nag=0;coach(1)}
+ if(rx.tab=='learn'){const e=STEP[rx.step];if(e.ok&&e.ok())rx.step==8?coach():next()}
+ drawloop(t);drawtape(t);drawplot(t)}
+
 /* ---------- controls ---------- */
 $('rad').onclick=()=>radar($('scope').hidden);const rstep=d=>{rr=Math.max(0,Math.min(RNG.length-1,rr+d));$('rng').textContent=RNG[rr]+' nm'};$('rin').onclick=()=>rstep(-1);$('rout').onclick=()=>rstep(1);
 $('ppi').onclick=e=>{const L=hit(rhot,e.offsetX,e.offsetY);if(L){pick(L);if(L.racon)rsay=L}};
@@ -527,7 +727,7 @@ $('fog').onchange=e=>{if(e.target.checked){quiet=false;wake()}snd()};
 $('old').onchange=e=>{const on=e.target.checked;$('oldbox').hidden=!on;if(!on||!charts[0])return;if(view!='map')show('map');const c=charts.reduce((u,k)=>k.box.map((v,i)=>i<2?Math.min(u[i],v):Math.max(u[i],v)),charts[0].box),r=$('map').getBoundingClientRect();if(!covered(cam.x,cam.y)){cam.x=(c[0]+c[2])/2;cam.y=(c[1]+c[3])/2;cam.z=Math.min(r.width/(c[2]-c[0]),r.height/(c[3]-c[1]))*.98}};
 function show(v){view=v;$('mapwrap').hidden=v!='map';$('deckwrap').hidden=v=='map';$('vMap').setAttribute('aria-pressed',v=='map');$('vDeck').setAttribute('aria-pressed',v!='map');pick(null);$('lists').hidden=true;if(v=='map')flyTo(ship.x,ship.y,Math.max(cam.z,900))}
 $('vMap').onclick=()=>show('map');$('vDeck').onclick=()=>{if(view!='deck')show('deck')};
-function setEra(i,go=true){E=eras[i];sel=null;$('card').hidden=true;$('era').value=i;near.t=-9;const n=E.lights.filter(l=>!l.dark&&!l.only).length,nd=E.lights.filter(l=>l.dark).length;$('rad').hidden=i>0;if(i>0)radar(false);/* ships on the Lakes had no radar in the older lists */$('darkl').hidden=!nd;
+function setEra(i,go=true){E=eras[i];sel=null;$('card').hidden=true;$('era').value=i;near.t=-9;const n=E.lights.filter(l=>!l.dark&&!l.only).length,nd=E.lights.filter(l=>l.dark).length;$('rad').hidden=i>0;$('rxb').hidden=!(i==1&&beac.length);radio(false);if(i>0)radar(false);/* ships on the Lakes had no radar in the older lists */$('darkl').hidden=!nd;
  $('note').textContent=i==0?(E.meta.partial?`Preview: ${n} lights and buoys, from the Coast Guard list as copied by NOAA in December 2025. Small harbor lights and most buoys come with the full list. Not for navigation.`:`${n.toLocaleString('en-US')} lights and buoys. U.S. list of ${E.meta.updated}${E.meta.ca?`, Canadian list corrected to ${E.meta.ca}`:''}. ${nd?`Small squares are ${nd} unlit lighthouses. `:''}Not for navigation.`)
   :E.meta.label=='1931'&&E.meta.bridge===false&&E.lights[0].page?`${n} lights and buoys from the 1931 Light List, covering all five Great Lakes and their connecting rivers. Dashed circles mark positions to confirm. Many small channel buoys are left out.`:`${E.meta.label}: ${n} lights loaded from your table.`;
  if(go&&i>0){const B=E.meta.bounds,xs=B?[B[0],B[2]]:E.lights.map(l=>l.x),ys=B?[my(B[1]),my(B[3])]:E.lights.map(l=>my(l.y)),r=$('map').getBoundingClientRect(),W=r.width||900,H=r.height||600,a=Math.min(...xs),b=Math.max(...xs),c=Math.min(...ys),d=Math.max(...ys);cam.x=(a+b)/2;cam.y=(c+d)/2;cam.z=Math.min(5000,W*.74/Math.max(.02,b-a),H*.7/Math.max(.02,d-c))}}
@@ -536,7 +736,7 @@ $('era').onchange=e=>setEra(+e.target.value,view=='map');
 $('still').onchange=e=>still=e.target.checked;
 $('more').onclick=()=>{const l=$('lists');l.hidden=!l.hidden;$('card').hidden=true;sel=null};$('lx').onclick=()=>$('lists').hidden=true;
 $('zin').onclick=()=>{const r=$('map').getBoundingClientRect();zoom(1.7,r.width/2,r.height/2)};$('zout').onclick=()=>{const r=$('map').getBoundingClientRect();zoom(1/1.7,r.width/2,r.height/2)};
-$('q').oninput=e=>{const s=e.target.value.trim().toLowerCase(),h=$('hits');const m=s?E.lights.filter(l=>(l.name+' '+(l.aka||'')+(l.racon?' racon':'')).toLowerCase().includes(s)).slice(0,s=='racon'?12:6):[];h.hidden=!s;h.innerHTML=m.map(l=>`<button data-i="${l.id}">${esc(l.name)}${l.aka?` (${esc(l.aka)})`:''}${l.dark?' (unlit)':''}</button>`).join('')||'<p class="small" style="padding:0 12px">No light by that name in this list.</p>'};
+$('q').oninput=e=>{const s=e.target.value.trim().toLowerCase(),h=$('hits');const m=s?E.lights.filter(l=>(l.name+' '+(l.aka||'')+(l.racon?' racon':'')+(l.rb?' radiobeacon':'')).toLowerCase().includes(s)).slice(0,s=='racon'||s.startsWith('radiob')?40:6):[];h.hidden=!s;h.innerHTML=m.map(l=>`<button data-i="${l.id}">${esc(l.name)}${l.aka?` (${esc(l.aka)})`:''}${l.dark?' (unlit)':''}</button>`).join('')||'<p class="small" style="padding:0 12px">No light by that name in this list.</p>'};
 $('hits').onclick=e=>{const b=e.target.closest('button');if(!b)return;const L=E.lights[b.dataset.i];if(L.b)$('buoys').checked=true;if(L.dark)$('dark').checked=true;flyTo(L.x,L.y,Math.max(cam.z,900));pick(L);$('hits').hidden=true;$('q').value=''};
 ship.eye=+store.get('gl-eye')||25;$('eye').value=ship.eye;if(!$('eye').value){ship.eye=25;$('eye').value=25}$('eye').onchange=e=>{ship.eye=+e.target.value;store.set('gl-eye',ship.eye);near.t=-9};
 $('voy').onchange=e=>start(+e.target.value);$('go').onclick=()=>{ship.on=!ship.on;if(ship.on&&ship.path&&!ship.path[ship.leg])start(+$('voy').value);$('go').textContent=ship.on?'Stop':'Sail'};
@@ -598,14 +798,14 @@ function ranges(E){const m={};E.ranges=[];for(const l of E.lights){if(l.b||l.dar
   for(const l of[f,q]){const w=(l.note||'').match(/Visible ([\d.]+)° each side of range/);if(w)l.arc=[b,+w[1]]}}}
 
 /* ---------- start ---------- */
-function frame(ms){const t=ms/1000,dt=Math.min(.1,t-last);last=t;if(E){if(view=='map')chart(t);else{sail(dt);deck(t);if(!$('scope').hidden)scope(t)}if(sel){strip(t);fstrip(t);bpic(t)}sound(t)}requestAnimationFrame(frame)}
+function frame(ms){const t=ms/1000,dt=Math.min(.1,t-last);last=t;if(E&&rxOpen())rxframe(t,dt);if(E&&!rxOpen()){if(view=='map')chart(t);else{sail(dt);deck(t);if(!$('scope').hidden)scope(t)}if(sel){strip(t);fstrip(t);bpic(t)}}if(E)sound(t);requestAnimationFrame(frame)}
 (async()=>{const get=f=>fetch('data/'+f).then(r=>{if(!r.ok)throw Error(f);return r.json()});
  get('charts.json').then(c=>{charts=c;if(!c.length)return;$('oldl').hidden=false;$('oldn').textContent=c.length>1?'Old charts':c[0].label;$('oldt').innerHTML=c.map((k,i)=>`<span class="oc"><input type="checkbox" data-i="${i}" aria-label="Show the ${esc(k.label)}"${k.off?'':' checked'}><a href="${esc(k.url)}" target="_blank" rel="noopener" title="${esc(k.title)}" style="color:inherit">${esc(k.label)}</a></span>`).join('');$('oldt').onchange=e=>{const k=c[e.target.dataset.i];k.off=!e.target.checked;/* charts of the same place replace each other */if(!k.off&&k.set)c.forEach(o=>{if(o!=k&&o.set==k.set)o.off=true});$('oldt').querySelectorAll('input').forEach(b=>b.checked=!c[b.dataset.i].off)}}).catch(()=>{});
  try{const[s,a,b,ca]=await Promise.all([get('shore.json'),get('lights.json'),get('1931.json'),get('canada.json').catch(()=>null)]);if(ca)join(a,ca);const hs=await get('lighthouses.json').catch(()=>null);if(hs){houses(a,hs);houses(b,hs,true)}beacons(a,await get('racons.json').catch(()=>[]));links=await get('links.json').catch(()=>({}));photos=await get('photos.json').catch(()=>({}));
   const un=p=>{let x=0,y=0;const o=[];for(let i=0;i<p.length;i+=2){x+=p[i];y+=p[i+1];o.push([x/s.scale,y/s.scale])}return o};
   shore={lakes:s.lakes.map(un),islands:s.islands.map(un)};shore.L=levels(shore.lakes);shore.I=levels(shore.islands);for(const p of[...shore.lakes,...shore.islands])p.forEach((q,i)=>{const n=p[(i+1)%p.length];segs.push([q[0],q[1],n[0],n[1]])});
-  eras=[prep(a),prep(b)];eras.forEach(ranges);menu();setEra(0,false);const v=store.get('gl-list');if(v){load(v.name,v.text,false);setEra(0,false);const r=$('map').getBoundingClientRect();home(r.width,r.height)}
-  start(0);window.app={signal,guide,cam,ship,show,setEra,pick,flyTo,start,parse,plain,eras,afloat,VOY,near,lights};
+  eras=[prep(a),prep(b)];eras.forEach(ranges);rxload(await get('radio1931.json').catch(()=>[]));menu();setEra(0,false);const v=store.get('gl-list');if(v){load(v.name,v.text,false);setEra(0,false);const r=$('map').getBoundingClientRect();home(r.width,r.height)}
+  start(0);window.app={signal,guide,cam,ship,show,setEra,pick,flyTo,start,parse,plain,eras,afloat,VOY,near,lights,rx,radio,beac:()=>beac,seen,ft};
  }catch(e){$('note').textContent='The light data did not load. Reload the page to try again.'}
  requestAnimationFrame(frame)})();
 }

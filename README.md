@@ -38,6 +38,12 @@ Photos in a public repository are visible to everyone, so add only those GLLKA m
 
 `data/1931.json` holds lights transcribed from the 1931 Light List. In each row `x` is longitude, `y` latitude, `h` height in feet, `r` the miles seen, `cp` candlepower and `seq` the exact timing ("W6 24 R6 24" is white 6 seconds, dark 24, red 6, dark 24). `ok` is 0 when the position needs checking. Visitors can also open their own table with the *Lists* button.
 
+## Radio room (1931)
+
+`data/radio1931.json` holds the 36 radiobeacons from pages 255 to 259 of the 1931 Light List: light number (`n`), frequency in kilocycles (`kc`), power class (`p`), signal (`code`), seconds on out of each 180 (`on`), and `df` for stations whose radio and fog signals were timed together for distance. `turn` is which of three turns a station takes on a shared frequency. The list does not give it, so it was chosen to keep stations that share a turn far apart. How far each beacon is heard (120 nautical miles for B, 70 for C) is also an estimate.
+
+The lesson steps are the `STEP` list in `index.html`, and the practice areas are `LAKES`.
+
 ## Radar and racons
 
 Racons are radar beacons that answer a ship's radar with a Morse letter. U.S. ones are read from the Coast Guard's remarks ("RACON: O"), so they stay current with the daily update. Canadian ones are in `data/racons.json`, which `tools/import_canada.py` writes from the annex of the Canadian list. The radar screen (`paint` and `scope` in `index.html`) is a simulation for the present day only. The reply follows Recommendation ITU-R M.824; its 2.5-mile length and the 30 seconds on, 15 off are typical figures, as are all shore and buoy echoes.
