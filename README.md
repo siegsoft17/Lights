@@ -38,6 +38,10 @@ Photos in a public repository are visible to everyone, so add only those GLLKA m
 
 `data/1931.json` holds lights transcribed from the 1931 Light List. In each row `x` is longitude, `y` latitude, `h` height in feet, `r` the miles seen, `cp` candlepower and `seq` the exact timing ("W6 24 R6 24" is white 6 seconds, dark 24, red 6, dark 24). `ok` is 0 when the position needs checking. Visitors can also open their own table with the *Lists* button.
 
+## Radar and racons
+
+Racons are radar beacons that answer a ship's radar with a Morse letter. U.S. ones are read from the Coast Guard's remarks ("RACON: O"), so they stay current with the daily update. Canadian ones are in `data/racons.json`, which `tools/import_canada.py` writes from the annex of the Canadian list. The radar screen (`paint` and `scope` in `index.html`) is a simulation for the present day only. The reply follows Recommendation ITU-R M.824; its 2.5-mile length and the 30 seconds on, 15 off are typical figures, as are all shore and buoy echoes.
+
 ## Old charts
 
 `data/charts.json` lists scanned charts that can be laid over the map, and `charts/` holds their images, cut into tiles. They come from https://historicalcharts.noaa.gov/, and each is fitted to its own printed latitude and longitude lines. Later entries in the list are drawn on top, so put the more detailed charts last. `min` and `max` are the zooms between which a chart is shown.

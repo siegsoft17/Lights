@@ -1,4 +1,4 @@
-"""Turn the Canadian Coast Guard "List of Lights - Inland Waters" PDF into data/canada.json.
+"""Turn the Canadian Coast Guard "List of Lights - Inland Waters" PDF into data/canada.json and data/racons.json.
 
     pip install pdfplumber
     python tools/import_canada.py iwvolumee.pdf
@@ -31,9 +31,27 @@ def dms(s, neg):
     return m and (-1 if neg else 1) * (int(m[1]) + int(m[2]) / 60 + float(m[3]) / 3600)
 
 
+def racons(pdf):
+    """Radar beacons, from the annex at the back of the book."""
+    out = []
+    for page in pdf.pages:
+        text = page.extract_text() or ""
+        if "ANNEX – RADAR BEACONS" not in text: continue
+        rows = text.split("\n")
+        for a, b in zip(rows, rows[1:]):
+            m = re.match(r"([\d.]+) (.+?) (\d\d \d\d [\d.]+) ([A-Z]) (.+?) Bands? (.*)", a)
+            n = m and re.match(r"(\d{3} \d\d [\d.]+) \([ .–-]+\) ?(.*)", b)
+            if not n: continue
+            o = {"n": m[1], "name": m[2], "x": round(dms(n[1], 1), 5), "y": round(dms(m[3], 0), 5), "m": m[4], "bands": m[5], "season": (m[6] + " " + n[2]).strip()}
+            # the map starts at Cornwall, and one Hudson Bay racon is filed under the St. Clair River
+            if 41 < o["y"] < 49.5 and -93 < o["x"] < -74.6: out.append(o)
+    return out
+
+
 def main(path):
     rows, problems, east, water, edition = [], [], [], None, None
     with pdfplumber.open(path) as pdf:
+        beacons = racons(pdf)
         for page in pdf.pages:
             text = page.extract_text() or ""
             m = re.search(r"Last correction: Monthly Edn (\d\d)/(\d{4})", text)
@@ -77,6 +95,8 @@ def main(path):
                 else: rows.append((water, o))
     meta = {"source": "Canadian Coast Guard List of Lights, Buoys and Fog Signals, Inland Waters", "updated": edition}
     OUT.write_text('{"meta":' + json.dumps(meta) + ',\n"lights":[\n' + ",\n".join(json.dumps(o, separators=(",", ":"), ensure_ascii=False) for _, o in rows) + "\n]}\n", encoding="utf-8")
+    OUT.with_name("racons.json").write_text("[\n" + ",\n".join(json.dumps(o, separators=(",", ":"), ensure_ascii=False) for o in beacons) + "\n]\n", encoding="utf-8")
+    print(len(beacons), "racons")
     print(len(rows), "lights;", len(east), "left out east of the lakes; corrected to", edition)
     return rows, problems
 

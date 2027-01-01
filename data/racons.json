@@ -1,0 +1,10 @@
+[
+{"n":"312.1","name":"Prescott/Ogdensburg Bridge, North Racon","x":-75.46039,"y":44.73647,"m":"T","bands":"X & S","season":"Seasonal."},
+{"n":"312.2","name":"Prescott/Ogdensburg Bridge, South Racon","x":-75.45831,"y":44.73381,"m":"H","bands":"X & S","season":"Seasonal."},
+{"n":"579","name":"Long Point","x":-80.04947,"y":42.54867,"m":"M","bands":"X & S","season":"Seasonal (in place year round)."},
+{"n":"597","name":"Southeast Shoal","x":-82.46278,"y":41.82633,"m":"K","bands":"X & S","season":"Year round."},
+{"n":"602","name":"Pelee Passage","x":-82.58186,"y":41.85414,"m":"M","bands":"X & S","season":"Year round."},
+{"n":"954","name":"Gereaux Island","x":-80.65908,"y":45.74444,"m":"G","bands":"X & S","season":"Seasonal (in place year round)."},
+{"n":"8736.5","name":"Gladman Rock Racon","x":-80.3145,"y":45.34786,"m":"G","bands":"X & S","season":"Year round."},
+{"n":"1088","name":"Mamainse Harbour","x":-84.78653,"y":47.03753,"m":"M","bands":"X & S","season":"Seasonal."}
+]
