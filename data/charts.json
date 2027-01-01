@@ -66,5 +66,42 @@
    4
   ],
   "min": 500
+ },
+ {
+  "id": "duluth-superior-1936",
+  "label": "1936 Duluth-Superior Harbor chart",
+  "title": "Duluth-Superior Harbor. U.S. Lake Survey chart 966, edition of May 1936, lights corrected to May 22, 1936",
+  "url": "https://historicalcharts.noaa.gov/",
+  "box": [
+   -92.30055,
+   52.857933,
+   -91.965852,
+   53.091792
+  ],
+  "grid": [
+   6,
+   4
+  ],
+  "min": 1500,
+  "set": "duluth",
+  "off": true
+ },
+ {
+  "id": "duluth-superior-1926",
+  "label": "1926 Duluth-Superior Harbor chart",
+  "title": "Harbor at Duluth, Minn. and Superior, Wisconsin. U.S. Lake Survey chart 966, issued March 1925, lights corrected to June 25, 1926",
+  "url": "https://historicalcharts.noaa.gov/",
+  "box": [
+   -92.29651,
+   52.858166,
+   -91.961593,
+   53.114478
+  ],
+  "grid": [
+   7,
+   5
+  ],
+  "min": 1500,
+  "set": "duluth"
  }
 ]

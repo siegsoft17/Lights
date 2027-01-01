@@ -51,7 +51,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 #hits button{display:block;width:100%;text-align:left;border:0;background:none}#hits button:hover{background:#322e36}
 #note{position:absolute;left:12px;bottom:12px;max-width:min(430px,calc(100% - 24px));font-size:13px;color:var(--dim);background:#0e131acc;padding:4px 8px;border-radius:4px;margin:0;pointer-events:none}
 #oldbox{position:absolute;right:12px;bottom:12px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 12px;font-size:13px;max-width:min(330px,calc(100% - 24px))}
-#oldbox label{display:flex;align-items:center;gap:10px;min-height:44px}#oldbox input{flex:1;accent-color:var(--mag);min-height:44px}#oldbox p{margin:0 0 6px;color:var(--dim)}
+#oldbox label{display:flex;align-items:center;gap:10px;min-height:44px}#oldbox input{flex:1;accent-color:var(--mag);min-height:44px}#oldbox p{margin:0 0 6px;color:var(--dim)}#oldbox .oc{display:flex;align-items:center;gap:8px;min-height:26px}#oldbox .oc input{flex:none;min-height:0;width:16px;height:16px;margin:0}
 @media(max-width:700px){#oldbox:not([hidden])~#note{display:none}}
 #helm{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;background:var(--panel);border-top:1px solid var(--line)}
 #read{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--dim)}
@@ -222,7 +222,7 @@ const pic=u=>{let p=pics[u];if(!p){p=pics[u]=new Image();p.src='charts/'+u}retur
 /* a dark sheet in the chart's own shape, so fading a chart never shows the map under it */
 function backing(p){const k=document.createElement('canvas');k.width=p.width;k.height=p.height;const q=k.getContext('2d');q.drawImage(p,0,0);q.globalCompositeOperation='source-in';q.fillStyle='#0b0e13';q.fillRect(0,0,k.width,k.height);return k}
 /* a chart shows only at zooms where it can be read */
-const fits=c=>cam.z>=(c.min||0)&&cam.z<(c.max||1e9);
+const fits=c=>!c.off&&cam.z>=(c.min||0)&&cam.z<(c.max||1e9);
 const covered=(x,m)=>$('old').checked&&charts.some(c=>fits(c)&&x>c.box[0]&&x<c.box[2]&&m>c.box[1]&&m<c.box[3]);
 function oldcharts(g,W,H){if(!$('old').checked)return;const X=x=>Math.round((x-cam.x)*cam.z+W/2),Y=m=>Math.round(H/2-(m-cam.y)*cam.z),dz=cam.z*Math.min(devicePixelRatio||1,2);g.imageSmoothingQuality='high';
  for(const c of charts){const[a,b,d,e]=c.box,[nx,ny]=c.grid;if(!fits(c)||X(d)<0||X(a)>W||Y(b)<0||Y(e)>H)continue;const all=pic(c.id+'/all.webp'),fine=all&&dz>1.5*all.width/(d-a);if(all)g.drawImage(c.back||(c.back=backing(all)),X(a),Y(e),X(d)-X(a),Y(b)-Y(e));g.globalAlpha=$('bri').value/100;
@@ -534,7 +534,7 @@ function ranges(E){const m={};E.ranges=[];for(const l of E.lights){if(l.b||l.dar
 /* ---------- start ---------- */
 function frame(ms){const t=ms/1000,dt=Math.min(.1,t-last);last=t;if(E){if(view=='map')chart(t);else{sail(dt);deck(t)}if(sel){strip(t);fstrip(t);bpic(t)}sound(t)}requestAnimationFrame(frame)}
 (async()=>{const get=f=>fetch('data/'+f).then(r=>{if(!r.ok)throw Error(f);return r.json()});
- get('charts.json').then(c=>{charts=c;if(!c.length)return;$('oldl').hidden=false;$('oldn').textContent=c.length>1?'Old charts':c[0].label;$('oldt').innerHTML=c.map(k=>`<a href="${esc(k.url)}" target="_blank" rel="noopener" title="${esc(k.title)}" style="color:inherit">${esc(k.label)}</a>`).join('<br>')}).catch(()=>{});
+ get('charts.json').then(c=>{charts=c;if(!c.length)return;$('oldl').hidden=false;$('oldn').textContent=c.length>1?'Old charts':c[0].label;$('oldt').innerHTML=c.map((k,i)=>`<span class="oc"><input type="checkbox" data-i="${i}" aria-label="Show the ${esc(k.label)}"${k.off?'':' checked'}><a href="${esc(k.url)}" target="_blank" rel="noopener" title="${esc(k.title)}" style="color:inherit">${esc(k.label)}</a></span>`).join('');$('oldt').onchange=e=>{const k=c[e.target.dataset.i];k.off=!e.target.checked;/* charts of the same place replace each other */if(!k.off&&k.set)c.forEach(o=>{if(o!=k&&o.set==k.set)o.off=true});$('oldt').querySelectorAll('input').forEach(b=>b.checked=!c[b.dataset.i].off)}}).catch(()=>{});
  try{const[s,a,b,ca]=await Promise.all([get('shore.json'),get('lights.json'),get('1931.json'),get('canada.json').catch(()=>null)]);if(ca)join(a,ca);const hs=await get('lighthouses.json').catch(()=>null);if(hs){houses(a,hs);houses(b,hs,true)}links=await get('links.json').catch(()=>({}));photos=await get('photos.json').catch(()=>({}));
   const un=p=>{let x=0,y=0;const o=[];for(let i=0;i<p.length;i+=2){x+=p[i];y+=p[i+1];o.push([x/s.scale,y/s.scale])}return o};
   shore={lakes:s.lakes.map(un),islands:s.islands.map(un)};shore.L=levels(shore.lakes);shore.I=levels(shore.islands);for(const p of[...shore.lakes,...shore.islands])p.forEach((q,i)=>{const n=p[(i+1)%p.length];segs.push([q[0],q[1],n[0],n[1]])});

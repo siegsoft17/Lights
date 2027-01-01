@@ -46,6 +46,10 @@ Photos in a public repository are visible to everyone, so add only those GLLKA m
 - `straits-1932`: Straits of Mackinac. Checked against 17 known lighthouses, typically off by about 50 m, and 176 m at most.
 - `lake-michigan-north-1931`: northern Lake Michigan and Green Bay. Checked against 16 known lighthouses, typically off by about 75 m, and 150 m at most. The scan is black and white; a warm paper tint was added.
 - `lake-superior-west-1935`: Duluth to the Apostle Islands. Checked against 16 known lighthouses, typically off by about 30 m, and 100 m at most.
+- `duluth-superior-1936`: Duluth-Superior Harbor, in detail. Shifted by up to about 40 m so that seven lights still standing today fall on their surveyed positions; other points checked were within about 35 m.
+- `duluth-superior-1926`: the same harbor, corrected to June 1926, with each light named. Shifted the same way, by up to about 25 m. It is shown first; the 1936 chart can be chosen instead.
+
+`set` groups charts of the same place, so that turning one on turns the others off. `off` starts a chart turned off. In 1931 positions, lights last rebuilt by 1926 follow the 1926 chart and later ones the 1936 chart.
 
 ## Buoys
 
