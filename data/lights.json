@@ -1,4 +1,4 @@
-{"meta":{"label": "Present day", "source": "U.S. Coast Guard Light List, District 9 (NAVCEN)", "updated": "2027-01-01", "partial": false},
+{"meta":{"label": "Present day", "source": "U.S. Coast Guard Light List, District 9 (NAVCEN)", "updated": "2027-01-02", "partial": false},
 "lights":[
 {"n":5,"name":"St. Lawrence Seaway Lighted Buoy 1","c":"Fl G 4s","x":-74.66825,"y":45.00385,"b":1,"structure":"Green.","note":"Year Round Lighted Buoy Aid maintained by GLS"},
 {"n":10,"name":"St. Lawrence Seaway Light 2 (C)","c":"Q R","x":-74.67418,"y":45.00345,"h":40,"structure":"White circular tower, red top.","note":"Seasonal."},
